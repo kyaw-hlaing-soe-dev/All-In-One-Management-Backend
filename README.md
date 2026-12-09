@@ -23,12 +23,15 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Single-shop order management backend scaffold built with NestJS and TypeScript. The module layout prepares for PostgreSQL, Prisma and a grammY Telegram bot. The starter greeting is the only implemented HTTP route.
+
+See the [architecture](docs/ARCHITECTURE.md), [module boundaries](docs/BOUNDARIES.md) and [implementation tasks](docs/TASKS.md).
 
 ## Project setup
 
 ```bash
-$ npm install
+$ npm ci
+$ cp -n .env.example .env
 ```
 
 ## Compile and run the project
