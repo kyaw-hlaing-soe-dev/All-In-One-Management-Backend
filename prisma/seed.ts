@@ -1,0 +1,2 @@
+// Scaffold for seed.
+export {};
