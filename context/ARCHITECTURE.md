@@ -28,7 +28,7 @@ flowchart TD
 - src/config validates environment before listening. src/common holds transport guards, decorators, request IDs, filters, pipes and redacted logging interceptors.
 - src/modules contains the [owners](BOUNDARIES.md). Controllers translate HTTP. Application services orchestrate domain rules, repositories and exported ports. Keep simple modules flat. Orders merits DTOs, a transition policy, repositories, services, a contract and tests.
 - src/infrastructure implements database, storage, Telegram, AI, Monid and logging ports. Keep business decisions in owner modules. Reuse outbox scaffolding for short, bounded database-backed retries if needed.
-- prisma owns the schema, reviewed migrations and development seed. Keep tests/integration and tests/e2e, scripts, contracts and context as existing roots.
+- prisma owns the schema, reviewed migrations and development seed. Keep test/integration and test/e2e, scripts, contracts and context as existing roots.
 
 ## Provider boundary
 
