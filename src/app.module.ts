@@ -4,13 +4,13 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './modules/auth/index.js';
 import { UsersModule } from './modules/users/index.js';
-import { ShopModule } from './modules/shop/index.js';
-import { CatalogModule } from './modules/catalog/index.js';
+import { BusinessProfileModule } from './modules/business-profile/index.js';
+import { ProductsModule } from './modules/products/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { OrdersModule } from './modules/orders/index.js';
-import { TelegramModule } from './modules/telegram/index.js';
+import { SalesAssistantModule } from './modules/sales-assistant/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
-import { DashboardModule } from './modules/dashboard/index.js';
+import { AnalyticsModule } from './modules/analytics/index.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -18,13 +18,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     AuthModule,
     UsersModule,
-    ShopModule,
-    CatalogModule,
+    BusinessProfileModule,
+    ProductsModule,
     InventoryModule,
     OrdersModule,
-    TelegramModule,
+    SalesAssistantModule,
     NotificationsModule,
-    DashboardModule,
+    AnalyticsModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
     // then run `npx @nestjs/observe link` to write your key pair into .env.

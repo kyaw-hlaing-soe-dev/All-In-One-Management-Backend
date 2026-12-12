@@ -24,4 +24,4 @@ Auth and authorization guards are composed at the HTTP boundary. Pass actor cont
 
 Export only module registration and narrow service contracts through index.ts. Use architecture tests in CI to resolve NodeNext .js imports, reject private paths, detect cycles, and reject Prisma imports outside database infrastructure and owning repositories. Include fixtures for forbidden direct model access, analytics writes and assistant confirmation. Check Nest module wiring during bootstrap. Avoid forwardRef by composing the use case in the consuming module.
 
-Move shop, catalog, dashboard and Telegram responsibilities incrementally per [audit](AUDIT.md). Keep old public exports while callers migrate. Never duplicate providers or state when introducing an alias.
+The former shop, catalog, dashboard and telegram module registrations now use business-profile, products, analytics and sales-assistant. Telegram-specific handlers and transport retain their channel names. Never duplicate providers or state when introducing an alias.
