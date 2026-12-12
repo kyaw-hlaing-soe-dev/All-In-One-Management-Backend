@@ -1,7 +1,23 @@
-# Implementation tasks
+# Ordexa backend delivery plan
 
-- [ ] Add owner and session persistence.
-- [ ] Implement shop settings, catalog and inventory.
-- [ ] Implement transactional order confirmation and cancellation.
-- [ ] Connect Telegram checkout and outbox delivery.
-- [ ] Implement dashboard queries and activate the planned test scenarios.
+Target windows overlap. Use short branches from main and focused Conventional Commits. Each PR identifies contracts, verification and rollback. [Audit](AUDIT.md) records observed baseline behavior.
+
+| Phase and days | Priority and files                                                     | Acceptance                                                                                                                                                                         |
+| -------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 · 1–2        | P0 · context, README, AGENTS                                           | Audit and dependency plan recorded. Await approval, inventory of any existing database and live integration validation.                                                            |
+| 2 · 3–5        | P0 · main.ts, config, common, auth, users, health, prisma, scripts, CI | Verify migration baseline, fail-fast startup, JWT session and revocation, password hashing, CORS, headers, rate limits, Swagger, boundary tests, Jest/Supertest and ESLint parity. |
+| 3 · 5–9        | P0 · shop, catalog, customers, inventory, orders, analytics            | Profile and variant CRUD, uploads, audited adjustments, exact snapshots, guarded transitions and concurrent database tests pass.                                                   |
+| 4 · 7–11       | P0 · telegram, sales-assistant, notifications, infrastructure/ai       | Verified bilingual browsing, recommendations, FAQ, button checkout, tracking and human support. Retry produces one NEW order.                                                      |
+| 5 · 6–12       | P1 · infrastructure/monid, marketing-analyst                           | Validate one approved endpoint, capture dated sources and produce grounded reports. Reject unsupported metrics and injected instructions.                                          |
+| 6 · 11–15      | P1 · marketing-planner                                                 | Verify seven-day calendar, content, audience, budget and owner review from saved analysis. Defer scenarios until core gates pass.                                                  |
+| 7 · 15–17      | P0 · contracts, tests, analytics                                       | Test the pinned frontend against real HTTP and isolated PostgreSQL. Reconcile dashboard with orders and validate isolation.                                                        |
+| 8 · 18–20      | P0 · Dockerfile, Compose, workflows, operations                        | Prove release locking, migration, restore, rollback, monitoring, security review and owner UAT.                                                                                    |
+
+## Decisions before dependent work
+
+- Assume a single shop and one verified bot, with existing business IDs preserved. Confirm owner provisioning, registration policy, staff permissions and session lifetime.
+- Identify any existing database and owners. Agree on sales recognition, order numbering and migration mappings before publishing metrics.
+- Choose the AI provider, Monid endpoint, approved spend limits, retention, consent and staging credentials through secure configuration. Live calls are pending.
+- Confirm repository rename timing, domain, host access, registry namespace, backup objectives and required branch checks. Existing remote names still use All-In-One-Management.
+
+No implementation phase has passed its acceptance gate. Update this table with commands, results and remaining issues after each phase.
