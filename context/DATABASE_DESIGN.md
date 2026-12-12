@@ -1,3 +1,30 @@
-# Database design
+# Database inspection and migration strategy
 
-The scaffold declares PostgreSQL in the Prisma schema. Add models and migrations with their features. Order confirmation will need shared transaction access to orders, stock movements and outbox records.
+At 73de775 the Prisma schema selects PostgreSQL and a generated client path. There are no declared models or SQL migrations. A deployment may already contain data. This document records ownership requirements and a migration procedure. Concrete DDL depends on inspection.
+
+## Before writing a migration
+
+1. Identify each environment, supported PostgreSQL version, database owner and backup location. Use read-only catalog access to inventory schemas, extensions, migration metadata, tables, row counts, indexes, foreign keys, checks, triggers, privileges and business scope. Exclude customer values and credentials from reports.
+2. Compare the inventory with version control. Check aggregate counts for orphaned records, duplicate business keys, negative stock, incompatible statuses and ambiguous money units. Escalate ambiguous mappings. Preserve every existing business and membership.
+3. Take an encrypted backup and prove restoration into an isolated clone. Pin compatible Prisma tooling and review its migration workflow. Baseline populated environments from the verified schema and test history on the clone. Only use a fresh initial migration for a verified empty target. [Prisma migration guidance](https://www.prisma.io/docs/orm/migrations/how-migrations-work)
+
+## Ownership requirements for inspection
+
+| Area                 | Expected records                                      | Integrity to verify                                                                                                                           |
+| -------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity             | User, BusinessProfile and revocable sessions          | Unique normalized account identity, valid owner, explicit membership where present                                                            |
+| Products             | ProductCategory, Product, ProductVariant              | Shop-scoped SKU uniqueness, category and product ownership, nonnegative whole-MMK prices                                                      |
+| Inventory            | Inventory, StockMovement                              | One balance per shop and variant, nonnegative quantity, reasons and unique reversal references                                                |
+| Customers and orders | Customer, Order, OrderItem, OrderStatusHistory        | Scoped customer and variant references, unique shop order numbers, immutable price snapshots, positive quantities and append-only transitions |
+| Sales Assistant      | TelegramSession, ProcessedTelegramUpdate              | Unique bot/update and checkout identities, customer-bound sessions and recoverable processing state                                           |
+| Analyst              | MarketingResearch, MarketingSource, MarketingAnalysis | Shop-owned evidence, source identifier, URL, observation time and report provenance                                                           |
+| Planner              | MarketingPlan, ContentCalendarItem                    | Shop-owned report references, draft review state and ordered calendar dates                                                                   |
+| Operations           | Idempotency records, audit and delivery intents       | Unique operation identity, request hash, retry state and correlation ID                                                                       |
+
+Require primary keys, explicit foreign keys and consistent timestamps. Where multiple shops exist use shop-scoped composite references. Restrict deletion of historical records. Prefer BIGINT whole MMK with canonical decimal strings in JSON. Evaluate indexes for shop/status/date and order ID, variant movement chronology, customer order lookup and pending deliveries against query plans.
+
+## Rollout and recovery
+
+Expand additively per feature. Maintain compatible reads and writes during transition. Backfill in resumable batches and reconcile shop counts, balances, movements, totals and history before enforcing new constraints. Rehearse old and new images together. Require explicit approval for any contraction, destructive step or irreversible mapping. Never reset existing data.
+
+CI exercises a fresh database and an upgraded fixture with independent connections. Seed only isolated development data with repeatable keys. Production runs one reviewed migration job under the release lock. Stop rollout on failure, preserve the prior compatible image and inspect migration state before retry. Rehearse restoration separately from application rollback.
