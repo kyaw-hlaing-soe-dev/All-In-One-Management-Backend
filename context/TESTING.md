@@ -15,4 +15,4 @@ Use deterministic provider fakes in CI. Reserve approved live checks for staging
 
 ## Preorder regression cases
 
-Verify disabled, archived and in-stock variants, invalid quantities, stale prices and renewed consent. Two distinct customers must never read each other's requests. Replay one Telegram update and two updates for the same checkout. Race two conversions and a cancellation on separate connections. Assert at most one NEW order, an accurate terminal state, zero stock movement before confirmation, rollback after an injected link failure and safe notification retries.
+Verify disabled, archived and in-stock variants, invalid quantities, stale prices and renewed consent. Two distinct customers must never read each other's requests. Replay one Telegram update and two updates for the same checkout. Race two conversions and a cancellation on separate connections. Assert at most one NEW order, an accurate terminal state, zero stock movement before confirmation, rollback after an injected link failure and safe notification retries
