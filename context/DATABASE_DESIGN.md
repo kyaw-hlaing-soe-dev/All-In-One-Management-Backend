@@ -28,3 +28,7 @@ Require primary keys, explicit foreign keys and consistent timestamps. Where mul
 Expand additively per feature. Maintain compatible reads and writes during transition. Backfill in resumable batches and reconcile shop counts, balances, movements, totals and history before enforcing new constraints. Rehearse old and new images together. Require explicit approval for any contraction, destructive step or irreversible mapping. Never reset existing data.
 
 CI exercises a fresh database and an upgraded fixture with independent connections. Seed only isolated development data with repeatable keys. Production runs one reviewed migration job under the release lock. Stop rollout on failure, preserve the prior compatible image and inspect migration state before retry. Rehearse restoration separately from application rollback.
+
+## Preorder inspection requirements
+
+Inventory any existing preorder, backorder and waitlist records before adding a new representation. Orders owns shop-scoped references to customer and variant, requested quantity, quote history and consent, status, optional arrival estimate, timestamps, audit and the unique converted order link. Verify positive quantities, nonnegative MMK, a single conversion per request and a durable unique checkout identity. Check indexes for shop/status/creation time, customer history and variant restock lookup. Reconcile waiting and converted records separately from stock and sales. Decide physical schema only after inspection.

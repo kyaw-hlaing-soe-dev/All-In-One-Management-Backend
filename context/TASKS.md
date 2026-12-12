@@ -25,3 +25,9 @@ No implementation phase has passed its acceptance gate. Update this table with c
 ## Structure update
 
 Moved shop, catalog, dashboard, telegram and health under their Ordexa module names. Updated AppModule imports, test paths, package scripts and the local Compose filename. TypeScript, lint, Nest build and Compose configuration validation passed. Vitest ran one greeting test with eight TODOs and six additional HTTP TODOs. The module moves supply structure only. Feature behavior and database integration remain pending.
+
+## Customer preorder scope
+
+Phase 3 adds the [Orders preorder workflow](BUSINESS_RULES.md#customer-preorders), customer binding, durable replay and owner queue. Phase 4 adds Telegram submission, receipts and personal tracking. Phase 7 verifies competing requests and stock reconciliation. Implementation awaits the database, identity and order foundation.
+
+The module dependency test now runs in Vitest. Two tests passed, with eight unit/integration TODOs and six HTTP TODOs. Type checking, lint and formatting passed.

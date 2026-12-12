@@ -49,3 +49,25 @@ sequenceDiagram
 - Marketing Planner reads approved summaries and saved analysis. Validate objectives, audience, whole-MMK allocations against the supplied budget, seven distinct local days and content entries with ideas, scripts, hooks, captions, hashtags and promotions. Require owner review. Optional scenarios disclose assumptions. Publishing, spending and guaranteed outcomes are outside scope.
 
 Use UTC instants and Asia/Yangon day boundaries. Payment processing is outside this MVP. Agree on sales recognition before publishing dashboard figures.
+
+## Customer preorders
+
+Proposed scope covers out-of-stock variants enabled for preorder. Orders owns this workflow. A preorder is a customer request with a separate lifecycle. A converted request links to exactly one ordinary order.
+
+```mermaid
+stateDiagram-v2
+  [*] --> WAITING: customer accepts quote
+  WAITING --> WAITING: restock or renewed quote
+  WAITING --> CANCELLED: customer or owner cancels
+  WAITING --> CONVERTED: owner creates NEW order
+  CANCELLED --> [*]
+  CONVERTED --> [*]
+```
+
+1. Sales Assistant resolves a verified customer and shop, presents the variant, whole-MMK quote, positive quantity and optional estimated restock date, then requests explicit consent. Validate the active variant and eligibility through Products and availability through Inventory. If stock has returned before submission, offer ordinary checkout.
+2. Save the accepted quote and waiting request, audit entry, deduplication key and notification intent atomically. Repeated Telegram updates and repeated button presses for one checkout return the same reference. Record no reservation, movement, revenue or payment. Allow personal tracking through the verified customer binding only.
+3. Use current availability to identify candidates for the owner queue, oldest first. Restocking alone never creates or confirms an order. No automatic allocation, partial fulfillment or guaranteed delivery date is assumed.
+4. On owner conversion, lock the scoped request and verify WAITING, full availability, active variant and current approved quote. Require renewed customer consent if price changes. If stock is insufficient, return a conflict and retain WAITING. Invoke normal Orders creation within the same transaction. Persist NEW, snapshots, link, history, idempotency result and notification intent together. Return the linked order on replay. Confirm through the normal stock transaction, which must recheck availability.
+5. Authorize cancellation by the bound customer or authorized owner while WAITING. Record actor, reason and time. Serialize cancellation against conversion. Only one terminal outcome may commit. After conversion use ordinary order cancellation rules. Never restore stock on a waiting cancellation. Retry failed messages after commit.
+
+Open decisions include scheduled in-stock preorders, expiry, per-customer limits and whether a shop may promise a fixed price. Defer those extensions pending confirmation.

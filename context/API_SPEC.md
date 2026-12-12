@@ -28,3 +28,9 @@ Return `error` with code, safe message, optional details and requestId. Use 400 
 ## Compatibility gate
 
 Generate Swagger from implemented routes and validated DTOs. Cover the existing frontend health, auth and businesses expectations before replacing its snapshot. Compare paths, envelopes, required fields, status codes and security definitions. Test runtime responses with Supertest. Publish a versioned artifact tied to a commit. The frontend pins the artifact, regenerates types and tests real consumers. Keep aliases during migrations. Obtain approval before breaking changes, version them and document retirement after consumer migration.
+
+## Proposed preorder operations
+
+Under /api/v1/orders/preorders expose GET list with status, customer, variant and pagination filters, GET /{id}, POST /{id}/convert and POST /{id}/cancel to authorized shop users. Register static preorder routes before dynamic order IDs. Customer submission, consent renewal, own lookup and cancellation enter through the verified Sales Assistant contract. Never accept a client-supplied shop or Telegram identity as authorization.
+
+Return a scoped reference, variant, quantity, accepted MMK price string, estimated arrival when known, timestamps, status and any linked order ID. Limit customer fields to authorized views. Require idempotency for mutations. Return 409 for insufficient stock, price change, conflicting terminal state or mismatched key reuse. Keep provider calls outside the transaction. The generated contract will follow implementation.
