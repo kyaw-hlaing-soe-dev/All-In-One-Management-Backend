@@ -22,6 +22,6 @@ Auth and authorization guards are composed at the HTTP boundary. Pass actor cont
 
 ## Enforcement plan
 
-Export only module registration and narrow service contracts through index.ts. Use architecture tests in CI to resolve NodeNext .js imports, reject private paths, detect cycles, and reject Prisma imports outside database infrastructure and owning repositories. Include fixtures for forbidden direct model access, analytics writes and assistant confirmation. Check Nest module wiring during bootstrap. Avoid forwardRef by composing the use case in the consuming module.
+Export only module registration and narrow service contracts through index.ts. test/integration/boundaries.spec.ts resolves NodeNext .js imports and rejects private module paths, imports outside the matrix and static cycles in the Vitest CI run. Add Prisma ownership checks with the database implementation. Include fixtures for forbidden direct model access, analytics writes and assistant confirmation. Check Nest module wiring during bootstrap. Avoid forwardRef by composing the use case in the consuming module.
 
 The former shop, catalog, dashboard and telegram module registrations now use business-profile, products, analytics and sales-assistant. Telegram-specific handlers and transport retain their channel names. Never duplicate providers or state when introducing an alias.
