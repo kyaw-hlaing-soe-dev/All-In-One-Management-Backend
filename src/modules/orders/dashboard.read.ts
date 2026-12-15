@@ -36,6 +36,12 @@ export async function attention(
   }));
 }
 
+const visibleStatuses = {
+  NEW: 'new',
+  CONFIRMED: 'confirmed',
+  PACKED: 'packed',
+  DELIVERED: 'delivered',
+} as const;
 export async function recentOrders(
   tx: Prisma.TransactionClient,
   businessId: string,
@@ -52,10 +58,13 @@ export async function recentOrders(
       customer: staff ? false : { select: { name: true } },
     },
   });
-  return rows.map((r) => ({
-    id: r.number,
-    customer: staff ? null : r.customer.name,
-    amount: staff ? null : r.total.toString(),
-    status: r.status.toLowerCase(),
-  }));
+  return rows.map((r) => {
+    if (r.status === 'CANCELLED') throw new Error('Unexpected order status');
+    return {
+      id: r.number,
+      customer: staff ? null : r.customer.name,
+      amount: staff ? null : r.total.toString(),
+      status: visibleStatuses[r.status],
+    };
+  });
 }
