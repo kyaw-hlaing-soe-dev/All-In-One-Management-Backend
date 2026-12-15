@@ -1,6 +1,6 @@
 # HTTP contract and adoption
 
-Only GET / returning the starter greeting is implemented. The current [snapshot](../contracts/openapi.json) is OpenAPI 3.0.3 written by a literal generator. The frontend has a separate 3.1.0 proposal with /api/v1 as its server URL. Keep GET / compatible. Review the proposed routes below before implementation.
+GET / and the shop dashboard are implemented. The current [snapshot](../contracts/openapi.json) is OpenAPI 3.0.3 written by a literal generator. The frontend has a separate 3.1.0 proposal with /api/v1 as its server URL. Keep GET / compatible. Review the proposed routes below before implementation.
 
 | Base under /api/v1 | Planned operations                                                       | Access                                                                            |
 | ------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
@@ -16,6 +16,18 @@ Only GET / returning the starter greeting is implemented. The current [snapshot]
 | /sales-assistant   | POST /webhook, GET conversations and POST handover                       | Verified bot for webhook, authorized staff otherwise                              |
 | /marketing-analyst | POST research, GET dated reports and evidence                            | Authorized shop user                                                              |
 | /marketing-planner | POST generation, GET plans and POST review                               | Owner review required                                                             |
+
+## Shop dashboard
+
+`GET /api/v1/businesses/{businessId}/dashboard?period=today` accepts a shop UUID and one optional period. Today starts at midnight in Asia/Yangon. Week includes today and the preceding six calendar days. Month starts on the first day of the current month. All ranges end at the snapshot time. Use `today`, `week` or `month`. The default is `today`.
+
+Pass a Supabase access token as a Bearer token or in the `ordexa_access` cookie. Authorization headers take precedence. The API checks Supabase Auth, the subject, issuer, audience, expiry, active account, shop and membership. It does not issue cookies or provision users. A platform grant alone gives no shop access.
+
+- Sales sum the stored order total in whole MMK on delivery, including uncollected COD. This measures delivered value, without subtracting later refunds. Orders count all orders created in the period, including cancellations. Customers count newly created customer records.
+- Only summary changes with the period. Confirmation counts NEW. Shipping counts CONFIRMED and PACKED. Payment counts non-cancelled OUTSTANDING orders regardless of payment method. Tasks can overlap.
+- Stock returns up to five variants with available units at or below reorder level, lowest first. Recent orders returns up to five non-cancelled orders, newest first. Order IDs in the response are shop order numbers.
+- Staff receive null sales, customer counts, customer names and order amounts. Owner and manager receive the full dashboard. Empty shops return zero counts and empty lists. Responses disable caching and include a request ID.
+- Use the [OpenAPI snapshot](../contracts/openapi.json) for field types and errors. The React demo still uses fixtures. The future adapter should key requests by business and period, map the single summary to the selected period and handle staff redactions.
 
 ## Protocol proposal
 

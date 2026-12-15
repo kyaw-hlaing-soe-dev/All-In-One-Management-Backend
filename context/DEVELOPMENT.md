@@ -38,3 +38,16 @@ Export APP_ENV before invoking tools. Runtime and operator scripts read the proc
 For a verified empty local ordexa_dev database, export APP_ENV=local and DATABASE_URL with a loopback host and no query options. Run `npx prisma migrate deploy` then `npx prisma db seed`. The sample identities are synthetic and cannot log in to Supabase. Preserve the existing Compose shop database separately. See [testing](TESTING.md) for disposable fixtures.
 
 Administrative writes use one READ COMMITTED transaction. After authorization set ordexa.admin_id, ordexa.request_id and a sanitized ordexa.reason with parameterized transaction-local set_config calls. Use the platform grant UUID as actor. The trigger records grant writes, settings versions and account/shop transitions. Settings audit stores key and version only. Other future admin writes require explicit audited contracts. These session values are trusted server input and do not authenticate a user.
+
+## Testing the shop dashboard
+
+Nest uses DATABASE_URL at startup. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the backend environment for real reads. Use a trusted database connection with access to the tables under RLS. Verify that the logged-in Supabase subject maps to an active account with membership of the requested shop. No frontend secret is required.
+
+For the isolated integration suite, use an empty disposable database named ordexa_dashboard on 127.0.0.1. Export APP_ENV=test and set DATABASE_URL and DIRECT_URL to that same database without query parameters. Run the following from the backend root.
+
+```sh
+npx prisma migrate deploy
+npm run test:dashboard
+```
+
+This test creates fictional shops, users and 10,000 historical orders per run. It leaves records in the disposable database and simulates only the Auth service. CI uses separate PostgreSQL databases for this suite, the foundation checks and the upgrade checks. Never point tests at a shared environment.
