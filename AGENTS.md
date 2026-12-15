@@ -1,4 +1,10 @@
-# AGENTS.md
+# Ordexa backend guidelines
+
+Read [audit](context/AUDIT.md), [tasks](context/TASKS.md), [architecture](context/ARCHITECTURE.md), [boundaries](context/BOUNDARIES.md), [business rules](context/BUSINESS_RULES.md) and [development](context/DEVELOPMENT.md). Keep documentation in context/. Record actual checks, TODO counts and remaining issues per phase. Use focused Conventional Commits and PRs from short branches.
+
+Controllers translate transport. Use public contracts across modules and repositories within owners. Keep business scope explicit, Inventory as the sole stock writer and Orders as the transition owner. Use one transaction for confirmation, movements and history. Keep external calls outside transactions. Never log customer data or secrets. Only Sales Assistant, Marketing Analyst and Marketing Planner may use the shared AI port.
+
+Review [database inspection](context/DATABASE_DESIGN.md) and [API adoption](context/API_SPEC.md) before changes. Get explicit approval for destructive changes, resets, major upgrades and breaking contracts.
 
 ## NestJS
 
@@ -27,7 +33,7 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e scenarios are in `test/e2e/`; Vitest runs them (`npm test`, `npm run test:e2e`).
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 

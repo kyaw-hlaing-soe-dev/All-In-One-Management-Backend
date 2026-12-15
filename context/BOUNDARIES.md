@@ -1,3 +1,27 @@
-# Module boundaries
+# Module ownership and dependency matrix
 
-Auth manages owner sessions. Users owns the owner account. Shop owns single-shop settings. Catalog owns products, variants, categories and prices. Inventory alone writes stock. Orders alone writes order status. Telegram owns bot interactions and carts. Notifications delivers committed order events. Dashboard reads summaries.
+Proposed business dependencies flow from consumer to exported contract. Every module can use its own repositories and approved infrastructure ports. A verified actor and shop scope accompany private operations.
+
+| Owner             | Records or decisions                                               | Allowed business contracts                                                                       |
+| ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Users             | Accounts, password hashes and roles                                | None                                                                                             |
+| Auth              | JWT lifecycle, session revocation and identity checks              | Users                                                                                            |
+| Business Profile  | Shop settings, owner association and marketing context             | Users                                                                                            |
+| Products          | Categories, catalog, variants, SKU and price snapshots for quoting | None                                                                                             |
+| Inventory         | Stock, adjustments and immutable movements                         | Products for variant validation                                                                  |
+| Customers         | Shop customer records and verified channel bindings                | None                                                                                             |
+| Orders            | Items, snapshots, totals, history and transitions                  | Products, Customers, Inventory                                                                   |
+| Analytics         | Read-only, scoped sales and inventory summaries                    | Orders, Products, Inventory read contracts                                                       |
+| Sales Assistant   | Bot sessions, verified updates, checkout and handover              | Business Profile, Products, Inventory reads, scoped Customers, Orders create and own-status only |
+| Marketing Analyst | Research, dated public sources and analyses                        | Business Profile, approved Products summaries                                                    |
+| Marketing Planner | Draft strategies, budgets and calendar items                       | Business Profile, Products, Analytics and Marketing Analyst read contracts                       |
+| Health            | Liveness and readiness                                             | Database probe only                                                                              |
+| Notifications     | Delivery attempts for committed messages                           | Committed event payloads only                                                                    |
+
+Auth and authorization guards are composed at the HTTP boundary. Pass actor context into services so authorizing an action never requires a reverse module import. Inventory accepts a transaction context through its public write contract. Only Inventory repositories change balances. Analytics receives read DTOs. Controllers and other modules never receive Prisma delegates.
+
+## Enforcement plan
+
+Export only module registration and narrow service contracts through index.ts. test/integration/boundaries.spec.ts resolves NodeNext .js imports and rejects private module paths, imports outside the matrix and static cycles in the Vitest CI run. Add Prisma ownership checks with the database implementation. Include fixtures for forbidden direct model access, analytics writes and assistant confirmation. Check Nest module wiring during bootstrap. Avoid forwardRef by composing the use case in the consuming module.
+
+The former shop, catalog, dashboard and telegram module registrations now use business-profile, products, analytics and sales-assistant. Telegram-specific handlers and transport retain their channel names. Never duplicate providers or state when introducing an alias.
