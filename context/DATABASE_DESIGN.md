@@ -32,3 +32,9 @@ CI exercises a fresh database and an upgraded fixture with independent connectio
 ## Preorder inspection requirements
 
 Inventory any existing preorder, backorder and waitlist records before adding a new representation. Orders owns shop-scoped references to customer and variant, requested quantity, quote history and consent, status, optional arrival estimate, timestamps, audit and the unique converted order link. Verify positive quantities, nonnegative MMK, a single conversion per request and a durable unique checkout identity. Check indexes for shop/status/creation time, customer history and variant restock lookup. Reconcile waiting and converted records separately from stock and sales. Decide physical schema only after inspection.
+
+## Foundation decision
+
+[Ownership and relationships](DATABASE_ERD.md) supersede the early identity proposal. Use UUIDs, snake_case storage, PascalCase Prisma models, camelCase fields, UTF-8 and timestamptz. Render days in Asia/Yangon. Store future currency in BIGINT whole MMK, serialized as decimal strings. Supabase Auth owns credentials. Nest resolves an immutable verified subject to an application user. Keep a separate privileged migration connection. Enable RLS with no client policies on foundation tables. Use a trusted backend role with explicit privileges and tenant predicates. Never distribute that role to clients.
+
+Inventory, AI usage, orders and marketing require later migrations. Reserve billing boundaries without tables. The first migration assumes an empty application schema. See [inspection results](progress-tracker.md) before deployment.
