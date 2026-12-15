@@ -23,7 +23,9 @@
     "prebuild": "prisma generate",
     "typecheck": "tsc --noEmit --incremental false",
     "admin:bootstrap": "node --import tsx scripts/bootstrap-admin.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:database": "node --import tsx test/integration/foundation.ts",
+    "test:upgrade": "node --import tsx test/integration/upgrade.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
