@@ -71,3 +71,7 @@ stateDiagram-v2
 5. Authorize cancellation by the bound customer or authorized owner while WAITING. Record actor, reason and time. Serialize cancellation against conversion. Only one terminal outcome may commit. After conversion use ordinary order cancellation rules. Never restore stock on a waiting cancellation. Retry failed messages after commit.
 
 Open decisions include scheduled in-stock preorders, expiry, per-customer limits and whether a shop may promise a fixed price. Defer those extensions pending confirmation.
+
+## Administration
+
+Follow [route authorization](AUTHORIZATION.md). Keep grants independent of memberships. Reject removal of the final active Super Admin through either account or grant changes. Require immutable history and an audit event in the same transaction for every administrative status change.
