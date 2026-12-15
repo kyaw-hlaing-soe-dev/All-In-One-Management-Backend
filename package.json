@@ -22,7 +22,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "prebuild": "prisma generate",
     "typecheck": "tsc --noEmit --incremental false",
-    "admin:bootstrap": "node --import tsx scripts/bootstrap-admin.ts"
+    "admin:bootstrap": "node --import tsx scripts/bootstrap-admin.ts",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -75,7 +75,12 @@ it('resolves local dependencies and enforces backend boundaries without cycles',
   const graph = new Map<string, string[]>();
   for (const file of fileNames) {
     const from = sourcePath(file);
-    if (from.startsWith('../') || file.endsWith('.d.ts')) continue;
+    if (
+      from.startsWith('generated/prisma/') ||
+      from.startsWith('../') ||
+      file.endsWith('.d.ts')
+    )
+      continue;
     const edges: string[] = [];
     graph.set(from, edges);
     const source = ts.sys.readFile(file);
