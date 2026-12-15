@@ -18,3 +18,39 @@ jobs:
       - run: npm test
       - run: npm run test:e2e
       - run: node scripts/generate-openapi.ts && git diff --exit-code -- contracts/openapi.json
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [ordexa_test, ordexa_upgrade]
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: ${{ matrix.database }}
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql://postgres:fixture@127.0.0.1:5432/${{ matrix.database }}
+      DIRECT_URL: postgresql://postgres:fixture@127.0.0.1:5432/${{ matrix.database }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - if: matrix.database == 'ordexa_test'
+        run: |
+          npx prisma migrate deploy
+          npx prisma db seed
+          npx prisma db seed
+          npm run test:database
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - if: matrix.database == 'ordexa_upgrade'
+        run: npm run test:upgrade
