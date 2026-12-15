@@ -18,6 +18,6 @@ for (const name of files) {
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
+  migrations: { path: 'prisma/migrations', seed: 'node --import tsx prisma/seed.ts' },
   datasource: { url: migrationUrl() },
 });
