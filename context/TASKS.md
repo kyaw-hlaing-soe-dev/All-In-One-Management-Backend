@@ -31,3 +31,11 @@ Moved shop, catalog, dashboard, telegram and health under their Ordexa module na
 Phase 3 adds the [Orders preorder workflow](BUSINESS_RULES.md#customer-preorders), customer binding, durable replay and owner queue. Phase 4 adds Telegram submission, receipts and personal tracking. Phase 7 verifies competing requests and stock reconciliation. Implementation awaits the database, identity and order foundation.
 
 The module dependency test now runs in Vitest. Two tests passed, with eight unit/integration TODOs and six HTTP TODOs. Type checking, lint and formatting passed.
+
+## Phase 2 · Supabase Server setup
+
+Installed `@supabase/server` 1.10.0 and the project skill. The scoped npm override uses the app's NestJS 12 version for the optional adapter peer, which declares NestJS 10 and 11. Revisit the override when the adapter supports 12. The server and adapter imports, local URL and publishable key checks, npm ci dry run, lint and build passed. Vitest passed two tests with eight TODOs. All six HTTP tests remain TODO. npm reported seven audit findings. The full server secret, handler integration and live authentication verification remain pending.
+
+Added the Supabase and Postgres Best Practices skills and verified both entries in the skill lockfile. Verified the direct connection template in the Git-ignored local environment file. A database password is required before activating `DATABASE_URL` or testing the connection. No tests were rerun for this setup change. The last run recorded eight unit/integration TODOs and six HTTP TODOs.
+
+Installed Prisma CLI and Client 7.10.1 and configured the Supabase pooler templates in `.env.local`. Prisma validation, client generation, TypeScript, build and lint passed. Vitest passed two tests with eight unit/integration TODOs and six HTTP TODOs. Supabase MCP reported OAuth authentication and 28 tools. PostgreSQL authentication and database inspection await credentials. The Prisma install reported ten npm audit findings.
