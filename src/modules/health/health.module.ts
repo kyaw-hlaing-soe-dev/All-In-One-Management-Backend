@@ -1,2 +1,4 @@
-// Scaffold for health module.
-export {};
+import { Module } from '@nestjs/common';
+
+@Module({})
+export class HealthModule {}

@@ -3,6 +3,16 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 
 const allowed: Record<string, string[]> = {
+  admin: [
+    'users',
+    'businesses',
+    'memberships',
+    'settings',
+    'audit-logs',
+    'ai-usage',
+    'analytics',
+  ],
+  memberships: ['users', 'businesses'],
   auth: ['users'],
   'business-profile': ['users'],
   inventory: ['products'],
@@ -41,6 +51,13 @@ function sourcePath(file: string) {
 function checkDependency(from: string, to: string) {
   const [layer, owner] = from.split('/');
   const [target, dependency] = to.split('/');
+  if (
+    layer === 'modules' &&
+    owner === 'admin' &&
+    (target === 'generated' || to.startsWith('infrastructure/database/')) &&
+    !from.startsWith('modules/admin/repositories/')
+  )
+    return 'Keep admin persistence in access repositories';
   if (target !== 'modules') return;
   if (layer === 'infrastructure' || layer === 'common' || layer === 'config') {
     return 'Infrastructure and common code cannot depend on business modules';
