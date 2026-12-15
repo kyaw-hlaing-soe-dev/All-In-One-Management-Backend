@@ -4,9 +4,27 @@ Proposed business dependencies flow from consumer to exported contract. Every mo
 
 | Owner             | Records or decisions                                               | Allowed business contracts                                                                       |
 | ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Users             | Accounts, password hashes and roles                                | None                                                                                             |
-| Auth              | JWT lifecycle, session revocation and identity checks              | Users                                                                                            |
-| Business Profile  | Shop settings, owner association and marketing context             | Users                                                                                            |
+| Admin             | Platform access only, orchestrates via public contracts            | Users, Businesses, Memberships, Settings, Audit Logs, AI Usage, Analytics                        |
+| Businesses        | Shop lifecycle and status history                                  | None                                                                                             |
+| Memberships       | Staff and invitations                                              | Users, Businesses                                                                                |
+| Settings          | Approved platform configuration versions                           | None                                                                                             |
+| Audit Logs        | Append-only admin and shop events                                  | None                                                                                             |
+| AI Usage          | Future metering and limits                                         | None                                                                                             |
+| Users             | Supabase subject, account state and history                        | None                                                                                             |
+| Auth              | Supabase verification, session revocation and identity checks      | Admin                                                                                            | Platform access only, orchestrates via public contracts | Users, Businesses, Memberships, Settings, Audit Logs, AI Usage, Analytics |
+| Businesses        | Shop lifecycle and status history                                  | None                                                                                             |
+| Memberships       | Staff and invitations                                              | Users, Businesses                                                                                |
+| Settings          | Approved platform configuration versions                           | None                                                                                             |
+| Audit Logs        | Append-only admin and shop events                                  | None                                                                                             |
+| AI Usage          | Future metering and limits                                         | None                                                                                             |
+| Users             |
+| Business Profile  | Shop settings, owner association and marketing context             | Admin                                                                                            | Platform access only, orchestrates via public contracts | Users, Businesses, Memberships, Settings, Audit Logs, AI Usage, Analytics |
+| Businesses        | Shop lifecycle and status history                                  | None                                                                                             |
+| Memberships       | Staff and invitations                                              | Users, Businesses                                                                                |
+| Settings          | Approved platform configuration versions                           | None                                                                                             |
+| Audit Logs        | Append-only admin and shop events                                  | None                                                                                             |
+| AI Usage          | Future metering and limits                                         | None                                                                                             |
+| Users             |
 | Products          | Categories, catalog, variants, SKU and price snapshots for quoting | None                                                                                             |
 | Inventory         | Stock, adjustments and immutable movements                         | Products for variant validation                                                                  |
 | Customers         | Shop customer records and verified channel bindings                | None                                                                                             |

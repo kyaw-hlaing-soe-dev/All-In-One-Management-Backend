@@ -1,4 +1,24 @@
-# Ordexa backend delivery plan
+# Ordexa delivery sequence
+
+1. P0 foundation, module boundaries, 13 tables, local seeds and migration tests. See [verification](progress-tracker.md).
+2. P0 Supabase Auth, MFA, authorization and session compatibility.
+3. P0 Super Admin, access, accounts, shops, settings and audit.
+4. P0 profiles and employee management.
+5. P0 products and inventory.
+6. P0 customers, orders and preorders.
+7. P0 AI metering and limits, including Admin controls.
+8. P1 Marketing Analyst.
+9. P1 Marketing Planner.
+10. P1 Telegram Sales Assistant.
+11. P1 shop and platform analytics.
+12. P0 security, integration and deployment gates.
+13. Future billing and subscriptions, pending approval.
+
+## Historical planning notes
+
+The earlier single-shop schedule below is retained for traceability. The sequence above supersedes its dates and priorities.
+
+### Prior plan
 
 Target windows overlap. Use short branches from main and focused Conventional Commits. Each PR identifies contracts, verification and rollback. [Audit](AUDIT.md) records observed baseline behavior.
 

@@ -1,8 +1,233 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  importFileExtension = "js"
+  output              = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum AccessStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+}
+
+model User {
+  history     AccountStatusHistory[]
+  memberships BusinessMember[]
+  id          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authId      String                 @unique @map("auth_id") @db.Uuid
+  displayName String                 @map("display_name")
+  status      AccessStatus           @default(ACTIVE)
+  admin       PlatformAdmin?
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
+
+model PlatformAdmin {
+  logs       AdminAuditLog[]
+  accounts   AccountStatusHistory[]
+  businesses BusinessStatusHistory[]
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String                  @unique @map("user_id") @db.Uuid
+  user       User                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role       PlatformRole
+  status     AccessStatus            @default(ACTIVE)
+  grantedBy  String?                 @map("granted_by") @db.Uuid
+  grantor    PlatformAdmin?          @relation("Grants", fields: [grantedBy], references: [id], onDelete: Restrict)
+  grants     PlatformAdmin[]         @relation("Grants")
+  grantedAt  DateTime                @default(now()) @map("granted_at") @db.Timestamptz(3)
+  revokedAt  DateTime?               @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_admins")
+}
+
+model PlatformSetting {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key       String
+  version   Int
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([key, version])
+  @@map("platform_settings")
+}
+
+enum BusinessRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+model Business {
+  history     BusinessStatusHistory[]
+  adminLogs   AdminAuditLog[]
+  logs        BusinessAuditLog[]
+  id          String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  status      AccessStatus            @default(ACTIVE)
+  members     BusinessMember[]
+  profile     BusinessProfile?
+  invitations BusinessInvitation[]
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("businesses")
+}
+
+model BusinessMember {
+  logs        BusinessAuditLog[]
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String               @map("business_id") @db.Uuid
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  userId      String               @map("user_id") @db.Uuid
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role        BusinessRole
+  status      AccessStatus         @default(ACTIVE)
+  invitations BusinessInvitation[]
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, userId])
+  @@unique([businessId, id])
+  @@index([userId, status])
+  @@map("business_members")
+}
+
+model BusinessInvitation {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  actorId    String         @map("actor_id") @db.Uuid
+  actor      BusinessMember @relation(fields: [businessId, actorId], references: [businessId, id], onDelete: Restrict)
+  email      String
+  role       BusinessRole
+  tokenHash  String         @unique @map("token_hash")
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([businessId, email])
+  @@map("business_invitations")
+}
+
+model BusinessProfile {
+  id          String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String                    @unique @map("business_id") @db.Uuid
+  business    Business                  @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  description String?
+  timezone    String                    @default("Asia/Yangon")
+  links       BusinessSocialLink[]
+  interests   BusinessProductInterest[]
+  createdAt   DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("business_profiles")
+}
+
+model BusinessSocialLink {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  profile    BusinessProfile @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  platform   String
+  url        String
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, platform, url])
+  @@map("business_social_links")
+}
+
+model BusinessProductInterest {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  profile    BusinessProfile @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  name       String
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, name])
+  @@map("business_product_interests")
+}
+
+model AdminAuditLog {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId        String        @map("admin_id") @db.Uuid
+  admin          PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  businessId     String?       @map("business_id") @db.Uuid
+  business       Business?     @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  action         String
+  resourceType   String        @map("resource_type")
+  resourceId     String?       @map("resource_id") @db.Uuid
+  reason         String?
+  previousValues Json?         @map("previous_values")
+  newValues      Json?         @map("new_values")
+  requestId      String        @map("request_id")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([adminId, createdAt])
+  @@index([businessId, createdAt])
+  @@map("admin_audit_logs")
+}
+
+model AccountStatusHistory {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  adminId        String        @map("admin_id") @db.Uuid
+  admin          PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  previousStatus AccessStatus  @map("previous_status")
+  newStatus      AccessStatus  @map("new_status")
+  reason         String
+  requestId      String        @map("request_id")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("account_status_history")
+}
+
+model BusinessStatusHistory {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId     String        @map("business_id") @db.Uuid
+  business       Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  adminId        String        @map("admin_id") @db.Uuid
+  admin          PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  previousStatus AccessStatus  @map("previous_status")
+  newStatus      AccessStatus  @map("new_status")
+  reason         String
+  requestId      String        @map("request_id")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([businessId, createdAt])
+  @@map("business_status_history")
+}
+
+model BusinessAuditLog {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId     String         @map("business_id") @db.Uuid
+  business       Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  actorId        String         @map("actor_id") @db.Uuid
+  actor          BusinessMember @relation(fields: [businessId, actorId], references: [businessId, id], onDelete: Restrict)
+  action         String
+  resourceType   String         @map("resource_type")
+  resourceId     String?        @map("resource_id") @db.Uuid
+  reason         String?
+  previousValues Json?          @map("previous_values")
+  newValues      Json?          @map("new_values")
+  requestId      String         @map("request_id")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([businessId, createdAt])
+  @@map("business_audit_logs")
 }

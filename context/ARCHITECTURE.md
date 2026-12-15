@@ -1,9 +1,12 @@
 # Ordexa modular monolith
 
-[Audit](AUDIT.md) records current behavior. This design targets one shop, one NestJS process, one PostgreSQL database and a separately released React SPA. Keep business identifiers and verified ownership throughout. No distributed transaction or additional queue service is required for the initial design.
+[Audit](AUDIT.md) records current behavior. This design targets multiple independent shops, one NestJS process, one PostgreSQL database and a separately released React SPA. Keep business identifiers and verified ownership throughout. No distributed transaction or additional queue service is required for the initial design.
 
 ```mermaid
 flowchart TD
+  Admin[Super Admin] --> Platform[Admin API with MFA]
+  Platform --> Shop
+  Platform --> DB
   Web[React SPA] --> HTTP[NestJS REST and guards]
   Telegram --> Webhook[Verified grammY webhook]
   Webhook --> Assistant[Sales Assistant]
@@ -21,6 +24,10 @@ flowchart TD
   DB --> Delivery[Committed notification worker]
   Delivery --> Telegram
 ```
+
+## Administration
+
+One NestJS process serves separate platform, business and webhook routes. Supabase Auth verifies identity. NestJS authorizes each request against current PostgreSQL records. See [authorization](AUTHORIZATION.md) and [ownership](DATABASE_ERD.md). Platform roles never imply shop access.
 
 ## Proposed layout
 
