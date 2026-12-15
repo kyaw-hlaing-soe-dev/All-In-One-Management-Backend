@@ -16,3 +16,12 @@ Use deterministic provider fakes in CI. Reserve approved live checks for staging
 ## Preorder regression cases
 
 Verify disabled, archived and in-stock variants, invalid quantities, stale prices and renewed consent. Two distinct customers must never read each other's requests. Replay one Telegram update and two updates for the same checkout. Race two conversions and a cancellation on separate connections. Assert at most one NEW order, an accurate terminal state, zero stock movement before confirmation, rollback after an injected link failure and safe notification retries
+
+## Foundation fixtures
+
+Use the two PostgreSQL 17 jobs in .github/workflows/ci.yml as the reproducible sequence. Export APP_ENV=test and identical DIRECT_URL and DATABASE_URL for each separate disposable database on 127.0.0.1. Use a dedicated owner role.
+
+1. On empty ordexa_test run Prisma migrate deploy, db seed twice and npm run test:database. Check migration replay and diff. The script expects exactly the demo records and checks rejected writes, audit rollback and RLS flags.
+2. On empty ordexa_upgrade run npm run test:upgrade once. It creates a synthetic auth schema before migration, exercises operator bootstrap and races two revocations. It leaves the fixture for inspection. Never run against a linked project.
+
+The upgrade fixture represents the repository baseline with no previous application migrations. Repeat against an approved clone for any legacy application data. Policy tests operate on trusted inputs. HTTP verification awaits route integration.

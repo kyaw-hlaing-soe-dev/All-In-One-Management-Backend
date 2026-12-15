@@ -4,7 +4,7 @@ The current compose.yaml is for local development. It runs api on port 3000 and 
 
 ## Proposed production owner
 
-This repository owns the sole production Compose definition for both images and PostgreSQL. Keep local stacks distinct. Use an Ubuntu VPS with DNS, host Nginx, Let's Encrypt renewal and restricted SSH. Expose HTTPS and the HTTP redirect. Bind application upstreams to loopback or a private network. Route /api/ to api:3000 and other traffic to frontend. Use a private database network accessible only to the API and migration job. Persist PostgreSQL on a dedicated volume with zero host port mappings. Provision strong runtime credentials outside Git, logs and image layers.
+Use Supabase PostgreSQL for production and keep Compose PostgreSQL local. Keep local stacks distinct. Use an Ubuntu VPS with DNS, host Nginx, Let's Encrypt renewal and restricted SSH. Expose HTTPS and the HTTP redirect. Bind application upstreams to loopback or a private network. Route /api/ to api:3000 and other traffic to frontend. Restrict database connections to trusted server and migration jobs. Provision strong runtime credentials outside Git, logs and image layers.
 
 ```mermaid
 flowchart LR
@@ -27,3 +27,11 @@ flowchart LR
 5. On failure restore the previous compatible images and recheck probes. Escalate incompatible schema recovery for explicit review. Rehearse off-site restores into an isolated environment and record recovery time, retention and acceptable data loss before launch.
 
 Image build, SSH, migrations, backup automation and rollback remain acceptance gates.
+
+## Foundation release gate
+
+Inspect the target project again and check both Supabase and Prisma migration histories. Run migrations only from a locked job with dev tools installed. Keep DIRECT_URL out of the web process. Use TLS with verified server certificates, restrict the runtime role to necessary operations, and disallow DDL, TRUNCATE and trigger control. RLS denies ordinary client access. The trusted backend requires table owner or BYPASSRLS access with explicit grants and tenant-scoped reads. Treat database credentials as privileged. Never expose generic SQL or grant client roles access to privileged RPCs.
+
+Before changing populated data, confirm provider backup coverage, restore an encrypted backup to an isolated project, compare object inventory, row counts, grants, constraints and migration checksums, and test identity mapping and tenant isolation. Record restore duration and recovery point. Stop on any differences. A local test restore does not verify Supabase recovery. Baseline existing application tables separately with explicit review.
+
+For a new environment only, run `npm run admin:bootstrap -- <supabase-user-uuid>` in a restricted operator job with DIRECT_URL and read/locking access to auth.users and read access to auth.mfa_factors. Independently verify identity ownership. The command requires a confirmed unbanned identity with a verified factor, serializes bootstrap and refuses existing grant history. No password is provisioned. Require aal2 again on every platform request.

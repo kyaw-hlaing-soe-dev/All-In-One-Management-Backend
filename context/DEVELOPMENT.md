@@ -23,3 +23,18 @@ git diff --exit-code -- contracts/openapi.json
 ```
 
 The generator currently writes a fixed greeting document. Review [compatibility](API_SPEC.md) before replacing it. See [testing](TESTING.md) for pending coverage and [GitHub Flow](GIT_WORKFLOW.md) for review.
+
+## Environment selection
+
+| APP_ENV    | Configuration                                                      | Purpose                                           |
+| ---------- | ------------------------------------------------------------------ | ------------------------------------------------- |
+| local      | Export variables or use ignored .env.local and .env for Prisma CLI | Disposable loopback ordexa_dev                    |
+| test       | Export variables or use .env.test.local for Prisma CLI             | Dedicated ordexa_test and ordexa_upgrade fixtures |
+| staging    | Inject platform secrets, separate Supabase project                 | Migration and recovery rehearsal                  |
+| production | Inject platform secrets, separate Supabase project                 | Locked release job only                           |
+
+Export APP_ENV before invoking tools. Runtime and operator scripts read the process environment. The CLI requires DIRECT_URL for remote operations. Keep both URLs on the same database. Never put provider credentials into client variables. Import PrismaModule only into database consumers. The starter route still works without a database.
+
+For a verified empty local ordexa_dev database, export APP_ENV=local and DATABASE_URL with a loopback host and no query options. Run `npx prisma migrate deploy` then `npx prisma db seed`. The sample identities are synthetic and cannot log in to Supabase. Preserve the existing Compose shop database separately. See [testing](TESTING.md) for disposable fixtures.
+
+Administrative writes use one READ COMMITTED transaction. After authorization set ordexa.admin_id, ordexa.request_id and a sanitized ordexa.reason with parameterized transaction-local set_config calls. Use the platform grant UUID as actor. The trigger records grant writes, settings versions and account/shop transitions. Settings audit stores key and version only. Other future admin writes require explicit audited contracts. These session values are trusted server input and do not authenticate a user.
