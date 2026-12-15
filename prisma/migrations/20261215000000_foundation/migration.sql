@@ -346,7 +346,7 @@ BEGIN
   IF request IS NULL THEN RAISE EXCEPTION 'Missing request ID'; END IF;
 
   IF TG_TABLE_NAME = 'platform_admins' AND TG_OP = 'INSERT'
-     AND NOT EXISTS (SELECT FROM platform_admins) THEN
+     AND NOT EXISTS (SELECT FROM platform_admins WHERE id <> NEW.id) THEN
     IF actor IS NOT NULL OR NEW.granted_by IS NOT NULL OR NEW.status <> 'ACTIVE' THEN
       RAISE EXCEPTION 'Invalid bootstrap';
     END IF;
