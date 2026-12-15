@@ -17,7 +17,14 @@ const allowed: Record<string, string[]> = {
   'business-profile': ['users'],
   inventory: ['products'],
   orders: ['products', 'customers', 'inventory'],
-  analytics: ['orders', 'products', 'inventory'],
+  analytics: [
+    'orders',
+    'products',
+    'inventory',
+    'customers',
+    'auth',
+    'memberships',
+  ],
   'sales-assistant': [
     'business-profile',
     'products',

@@ -25,6 +25,7 @@
     "admin:bootstrap": "node --import tsx scripts/bootstrap-admin.ts",
     "postinstall": "prisma generate",
     "test:database": "node --import tsx test/integration/foundation.ts",
+    "test:dashboard": "node --import tsx test/integration/dashboard.ts",
     "test:upgrade": "node --import tsx test/integration/upgrade.ts"
   },
   "dependencies": {

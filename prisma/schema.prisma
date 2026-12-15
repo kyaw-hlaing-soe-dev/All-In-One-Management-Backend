@@ -69,6 +69,9 @@ enum BusinessRole {
 }
 
 model Business {
+  products    Product[]
+  customers   Customer[]
+  orders      Order[]
   history     BusinessStatusHistory[]
   adminLogs   AdminAuditLog[]
   logs        BusinessAuditLog[]
@@ -85,17 +88,19 @@ model Business {
 }
 
 model BusinessMember {
-  logs        BusinessAuditLog[]
-  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  businessId  String               @map("business_id") @db.Uuid
-  business    Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  userId      String               @map("user_id") @db.Uuid
-  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
-  role        BusinessRole
-  status      AccessStatus         @default(ACTIVE)
-  invitations BusinessInvitation[]
-  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  movements    StockMovement[]
+  orderHistory OrderStatusHistory[]
+  logs         BusinessAuditLog[]
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId   String               @map("business_id") @db.Uuid
+  business     Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  userId       String               @map("user_id") @db.Uuid
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role         BusinessRole
+  status       AccessStatus         @default(ACTIVE)
+  invitations  BusinessInvitation[]
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([businessId, userId])
   @@unique([businessId, id])
@@ -230,4 +235,151 @@ model BusinessAuditLog {
 
   @@index([businessId, createdAt])
   @@map("business_audit_logs")
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  PACKED
+  DELIVERED
+  CANCELLED
+}
+
+enum CollectionStatus {
+  OUTSTANDING
+  COLLECTED
+  REFUNDED
+}
+
+model Product {
+  id         String           @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String           @map("business_id") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  business   Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  name       String
+  variants   ProductVariant[]
+
+  @@id([businessId, id])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String      @map("business_id") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  productId  String      @map("product_id") @db.Uuid
+  product    Product     @relation(fields: [businessId, productId], references: [businessId, id], onDelete: Restrict)
+  sku        String
+  label      String?
+  price      BigInt
+  inventory  Inventory?
+  items      OrderItem[]
+
+  @@id([businessId, id])
+  @@unique([businessId, sku])
+  @@index([businessId, productId])
+  @@map("product_variants")
+}
+
+model Inventory {
+  businessId String          @map("business_id") @db.Uuid
+  variantId  String          @map("variant_id") @db.Uuid
+  variant    ProductVariant  @relation(fields: [businessId, variantId], references: [businessId, id], onDelete: Restrict)
+  available  Int             @default(0)
+  reorder    Int             @default(5)
+  movements  StockMovement[]
+
+  @@id([businessId, variantId])
+  @@index([businessId, available, variantId])
+  @@map("inventory")
+}
+
+model StockMovement {
+  id         String         @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  variantId  String         @map("variant_id") @db.Uuid
+  inventory  Inventory      @relation(fields: [businessId, variantId], references: [businessId, variantId], onDelete: Restrict)
+  memberId   String         @map("member_id") @db.Uuid
+  actor      BusinessMember @relation(fields: [businessId, memberId], references: [businessId, id], onDelete: Restrict)
+  orderId    String?        @map("order_id") @db.Uuid
+  order      Order?         @relation(fields: [businessId, orderId], references: [businessId, id], onDelete: Restrict)
+  delta      Int
+  reason     String
+
+  @@id([businessId, id])
+  @@index([businessId, variantId, createdAt])
+  @@index([businessId, orderId])
+  @@map("stock_movements")
+}
+
+model Customer {
+  id         String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  name       String
+  orders     Order[]
+
+  @@id([businessId, id])
+  @@index([businessId, createdAt])
+  @@map("customers")
+}
+
+model Order {
+  id               String               @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId       String               @map("business_id") @db.Uuid
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  business         Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  number           String
+  customerId       String               @map("customer_id") @db.Uuid
+  customer         Customer             @relation(fields: [businessId, customerId], references: [businessId, id], onDelete: Restrict)
+  status           OrderStatus          @default(NEW)
+  total            BigInt
+  paymentMethod    String               @map("payment_method")
+  collectionStatus CollectionStatus     @default(OUTSTANDING) @map("collection_status")
+  deliveredAt      DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  items            OrderItem[]
+  history          OrderStatusHistory[]
+  movements        StockMovement[]
+
+  @@id([businessId, id])
+  @@unique([businessId, number])
+  @@index([businessId, customerId])
+  @@index([businessId, createdAt, id])
+  @@index([businessId, status, deliveredAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String         @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String         @map("business_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  orderId     String         @map("order_id") @db.Uuid
+  order       Order          @relation(fields: [businessId, orderId], references: [businessId, id], onDelete: Restrict)
+  variantId   String         @map("variant_id") @db.Uuid
+  variant     ProductVariant @relation(fields: [businessId, variantId], references: [businessId, id], onDelete: Restrict)
+  description String
+  unitPrice   BigInt         @map("unit_price")
+  quantity    Int
+
+  @@id([businessId, id])
+  @@index([businessId, orderId])
+  @@index([businessId, variantId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id         String         @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  orderId    String         @map("order_id") @db.Uuid
+  order      Order          @relation(fields: [businessId, orderId], references: [businessId, id], onDelete: Restrict)
+  memberId   String         @map("member_id") @db.Uuid
+  actor      BusinessMember @relation(fields: [businessId, memberId], references: [businessId, id], onDelete: Restrict)
+  status     OrderStatus
+
+  @@id([businessId, id])
+  @@index([businessId, orderId, createdAt])
+  @@map("order_status_history")
 }

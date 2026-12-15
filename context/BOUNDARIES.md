@@ -29,7 +29,7 @@ Proposed business dependencies flow from consumer to exported contract. Every mo
 | Inventory         | Stock, adjustments and immutable movements                         | Products for variant validation                                                                  |
 | Customers         | Shop customer records and verified channel bindings                | None                                                                                             |
 | Orders            | Items, snapshots, totals, history and transitions                  | Products, Customers, Inventory                                                                   |
-| Analytics         | Read-only, scoped sales and inventory summaries                    | Orders, Products, Inventory read contracts                                                       |
+| Analytics         | Read-only, scoped sales and inventory summaries                    | Orders, Products, Inventory, Customers read contracts and Auth, Memberships for access                                                       |
 | Sales Assistant   | Bot sessions, verified updates, checkout and handover              | Business Profile, Products, Inventory reads, scoped Customers, Orders create and own-status only |
 | Marketing Analyst | Research, dated public sources and analyses                        | Business Profile, approved Products summaries                                                    |
 | Marketing Planner | Draft strategies, budgets and calendar items                       | Business Profile, Products, Analytics and Marketing Analyst read contracts                       |

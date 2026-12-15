@@ -48,7 +48,7 @@ sequenceDiagram
 - Marketing Analyst stores source identifiers, URLs, observed dates, metrics, sample limits and relevant excerpts. Link each finding about competitors, interest, opportunities or risks to stored evidence. Distinguish observation from inference. Reject invented engagement and private sales claims.
 - Marketing Planner reads approved summaries and saved analysis. Validate objectives, audience, whole-MMK allocations against the supplied budget, seven distinct local days and content entries with ideas, scripts, hooks, captions, hashtags and promotions. Require owner review. Optional scenarios disclose assumptions. Publishing, spending and guaranteed outcomes are outside scope.
 
-Use UTC instants and Asia/Yangon day boundaries. Payment processing is outside this MVP. Agree on sales recognition before publishing dashboard figures.
+Use UTC instants and Asia/Yangon day boundaries. Payment processing is outside this MVP. Dashboard sales use the full stored order total on delivery. Collection is tracked independently.
 
 ## Customer preorders
 
