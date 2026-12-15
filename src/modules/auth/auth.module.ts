@@ -1,4 +1,4 @@
 import { Module } from '@nestjs/common';
-
-@Module({})
+import { SessionAuthGuard } from './guards/session-auth.guard.js';
+@Module({ providers: [SessionAuthGuard], exports: [SessionAuthGuard] })
 export class AuthModule {}
