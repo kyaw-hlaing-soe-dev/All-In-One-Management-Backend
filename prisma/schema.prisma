@@ -18,13 +18,14 @@ enum PlatformRole {
 }
 
 model User {
-  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  authId      String         @unique @map("auth_id") @db.Uuid
-  displayName String         @map("display_name")
-  status      AccessStatus   @default(ACTIVE)
+  memberships BusinessMember[]
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authId      String           @unique @map("auth_id") @db.Uuid
+  displayName String           @map("display_name")
+  status      AccessStatus     @default(ACTIVE)
   admin       PlatformAdmin?
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("users")
 }
@@ -55,4 +56,99 @@ model PlatformSetting {
 
   @@unique([key, version])
   @@map("platform_settings")
+}
+
+enum BusinessRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+model Business {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  status      AccessStatus         @default(ACTIVE)
+  members     BusinessMember[]
+  profile     BusinessProfile?
+  invitations BusinessInvitation[]
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("businesses")
+}
+
+model BusinessMember {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String               @map("business_id") @db.Uuid
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  userId      String               @map("user_id") @db.Uuid
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role        BusinessRole
+  status      AccessStatus         @default(ACTIVE)
+  invitations BusinessInvitation[]
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, userId])
+  @@unique([businessId, id])
+  @@index([userId, status])
+  @@map("business_members")
+}
+
+model BusinessInvitation {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  actorId    String         @map("actor_id") @db.Uuid
+  actor      BusinessMember @relation(fields: [businessId, actorId], references: [businessId, id], onDelete: Restrict)
+  email      String
+  role       BusinessRole
+  tokenHash  String         @unique @map("token_hash")
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([businessId, email])
+  @@map("business_invitations")
+}
+
+model BusinessProfile {
+  id          String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String                    @unique @map("business_id") @db.Uuid
+  business    Business                  @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  description String?
+  timezone    String                    @default("Asia/Yangon")
+  links       BusinessSocialLink[]
+  interests   BusinessProductInterest[]
+  createdAt   DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("business_profiles")
+}
+
+model BusinessSocialLink {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  profile    BusinessProfile @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  platform   String
+  url        String
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, platform, url])
+  @@map("business_social_links")
+}
+
+model BusinessProductInterest {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  profile    BusinessProfile @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  name       String
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, name])
+  @@map("business_product_interests")
 }
