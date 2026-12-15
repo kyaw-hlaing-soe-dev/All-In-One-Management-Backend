@@ -1,8 +1,58 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  importFileExtension = "js"
+  output              = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum AccessStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+}
+
+model User {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authId      String         @unique @map("auth_id") @db.Uuid
+  displayName String         @map("display_name")
+  status      AccessStatus   @default(ACTIVE)
+  admin       PlatformAdmin?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
+
+model PlatformAdmin {
+  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String          @unique @map("user_id") @db.Uuid
+  user      User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      PlatformRole
+  status    AccessStatus    @default(ACTIVE)
+  grantedBy String?         @map("granted_by") @db.Uuid
+  grantor   PlatformAdmin?  @relation("Grants", fields: [grantedBy], references: [id], onDelete: Restrict)
+  grants    PlatformAdmin[] @relation("Grants")
+  grantedAt DateTime        @default(now()) @map("granted_at") @db.Timestamptz(3)
+  revokedAt DateTime?       @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("platform_admins")
+}
+
+model PlatformSetting {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key       String
+  version   Int
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([key, version])
+  @@map("platform_settings")
 }
