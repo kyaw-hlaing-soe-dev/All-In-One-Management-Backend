@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PrismaService } from '../../src/infrastructure/database/prisma.service.js';
+import { ClerkIdentity } from '../../src/modules/auth/index.js';
 import { AnalyticsModule } from '../../src/modules/analytics/index.js';
 
 const url = new URL(process.env.DATABASE_URL ?? '');
@@ -16,7 +17,16 @@ assert(
 );
 const moduleRef = await Test.createTestingModule({
   imports: [AnalyticsModule],
-}).compile();
+})
+  .overrideProvider(ClerkIdentity)
+  .useValue({
+    verify: async (subject: string) => ({ subject, organization: shop }),
+    membership: async (subject: string) => ({
+      role:
+        subject === staff ? 'STAFF' : subject === manager ? 'MANAGER' : 'OWNER',
+    }),
+  })
+  .compile();
 const app = moduleRef.createNestApplication();
 await app.init();
 const db = app.get(PrismaService);
@@ -25,28 +35,8 @@ const staff = randomUUID();
 const manager = randomUUID();
 const shop = randomUUID();
 const other = randomUUID();
-const issuer = 'https://auth.example.invalid';
-process.env.SUPABASE_URL = issuer;
-process.env.SUPABASE_PUBLISHABLE_KEY = 'fixture';
-const tokens = new Map<string, string>();
-const originalFetch = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
-  assert.equal(input, issuer + '/auth/v1/user');
-  const id = tokens.get(new Headers(init?.headers).get('Authorization') ?? '');
-  return id ? Response.json({ id }) : new Response(null, { status: 401 });
-};
 function read(subject: string, businessId = shop, period = 'today') {
-  const claims = {
-    iss: issuer + '/auth/v1',
-    aud: 'authenticated',
-    exp: 2e10,
-    sub: subject,
-  };
-  const header =
-    'Bearer test.' +
-    Buffer.from(JSON.stringify(claims)).toString('base64url') +
-    '.sig';
-  tokens.set(header, subject);
+  const header = 'Bearer ' + subject;
   return request(app.getHttpServer())
     .get('/api/v1/businesses/' + businessId + '/dashboard?period=' + period)
     .set('Authorization', header);
@@ -55,9 +45,17 @@ try {
   await db.$transaction(seedAdmin);
   await db.business.createMany({
     data: [
-      { id: shop, name: 'Test shop' },
+      { id: shop, clerkOrgId: shop, name: 'Test shop' },
       { id: other, name: 'Separate shop' },
     ],
+  });
+  const { id: warehouseId } = await db.warehouse.create({
+    data: {
+      businessId: shop,
+      code: 'DEFAULT',
+      name: 'Main warehouse',
+      isDefault: true,
+    },
   });
   for (const [authId, role] of [
     [owner, 'OWNER'],
@@ -67,6 +65,7 @@ try {
     await db.user.create({
       data: {
         authId,
+        clerkId: authId,
         displayName: role,
         memberships: { create: { businessId: shop, role } },
       },
@@ -149,11 +148,17 @@ try {
       },
     });
     await db.inventory.create({
-      data: { businessId: shop, variantId, available: remaining },
+      data: { businessId: shop, variantId, warehouseId, available: remaining },
     });
     await assert.rejects(
       db.inventory.update({
-        where: { businessId_variantId: { businessId: shop, variantId } },
+        where: {
+          businessId_variantId_warehouseId: {
+            businessId: shop,
+            variantId,
+            warehouseId,
+          },
+        },
         data: { available: -1 },
       }),
     );
@@ -250,7 +255,7 @@ try {
   const admin = await db.platformAdmin.findFirstOrThrow({
     include: { user: true },
   });
-  await read(admin.user.authId).expect(403);
+  await read(admin.user.authId!).expect(403);
   await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('ordexa.admin_id',${admin.id},true),set_config('ordexa.request_id','dashboard-test',true),set_config('ordexa.reason','fixture',true)`;
     await tx.user.update({
@@ -269,6 +274,5 @@ try {
   await read(staff).expect(403);
   console.log('Dashboard HTTP and PostgreSQL assertions passed');
 } finally {
-  globalThis.fetch = originalFetch;
   await app.close();
 }

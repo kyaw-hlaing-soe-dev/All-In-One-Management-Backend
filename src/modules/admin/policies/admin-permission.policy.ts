@@ -1,4 +1,4 @@
-// The assurance level comes from a verified Supabase session only.
+// The assurance level must come from the verified session claim.
 export function canAdminister(
   user: { id: string; status: string },
   grant: {

@@ -5,8 +5,8 @@ GET / and the shop dashboard are implemented. The current [snapshot](../contract
 | Base under /api/v1 | Planned operations                                                       | Access                                                                            |
 | ------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | /health            | GET liveness and /ready dependency status                                | Minimal public response                                                           |
-| /auth              | POST /login, /register, /logout and GET /me                              | Public credential endpoints with abuse limits, verified session for me and logout |
-| /businesses        | GET verified memberships for the existing frontend                       | Current user                                                                      |
+| /auth              | POST /sync and GET /me                                                    | Verified Clerk session                                                            |
+| /businesses        | GET verified memberships and POST idempotent organization shop registration | Current Clerk user; registration requires organization owner                     |
 | /business-profile  | GET and PATCH shop settings                                              | Member read, owner write                                                          |
 | /products          | GET list/detail, POST create, PATCH edit, categories and variants        | Shop catalog permissions                                                          |
 | /inventory         | GET balances and /movements, POST /adjustments                           | Inventory read or adjustment privilege                                            |
@@ -21,7 +21,7 @@ GET / and the shop dashboard are implemented. The current [snapshot](../contract
 
 `GET /api/v1/businesses/{businessId}/dashboard?period=today` accepts a shop UUID and one optional period. Today starts at midnight in Asia/Yangon. Week includes today and the preceding six calendar days. Month starts on the first day of the current month. All ranges end at the snapshot time. Use `today`, `week` or `month`. The default is `today`.
 
-Pass a Supabase access token as a Bearer token or in the `ordexa_access` cookie. Authorization headers take precedence. The API checks Supabase Auth, the subject, issuer, audience, expiry, active account, shop and membership. It does not issue cookies or provision users. A platform grant alone gives no shop access.
+Pass a Clerk session token as a Bearer token. The API verifies it with the configured Clerk backend secret and authorized parties, confirms the active session and subject, then checks current Clerk organization membership and active local shop membership. `POST /api/v1/auth/sync` idempotently synchronizes a verified Clerk user and active organization membership. `POST /api/v1/businesses` registers or returns the existing shop for the active organization, and only its owner can register. Registration derives the organization name and identifiers from Clerk; clients cannot choose roles, organization IDs, or internal UUIDs. The API does not issue authentication tokens or cookies. A platform grant alone gives no shop access.
 
 - Sales sum the stored order total in whole MMK on delivery, including uncollected COD. This measures delivered value, without subtracting later refunds. Orders count all orders created in the period, including cancellations. Customers count newly created customer records.
 - Only summary changes with the period. Confirmation counts NEW. Shipping counts CONFIRMED and PACKED. Payment counts non-cancelled OUTSTANDING orders regardless of payment method. Tasks can overlap.
@@ -47,7 +47,7 @@ Under /api/v1/orders/preorders expose GET list with status, customer, variant an
 
 Return a scoped reference, variant, quantity, accepted MMK price string, estimated arrival when known, timestamps, status and any linked order ID. Limit customer fields to authorized views. Require idempotency for mutations. Return 409 for insufficient stock, price change, conflicting terminal state or mismatched key reuse. Keep provider calls outside the transaction. The generated contract will follow implementation.
 
-## Planned administration routes
+## Implemented administration and workspace management routes
 
 Keep user, businesses and capabilities in the business session. Add /users, /memberships and /notifications under /api/v1. Platform permissions appear only under /api/v1/admin/me. All paths below are relative to /api/v1/admin and require [platform authorization](AUTHORIZATION.md).
 
@@ -58,4 +58,56 @@ Keep user, businesses and capabilities in the business session. Add /users, /mem
 | POST   | /users/:id/suspend, /users/:id/activate, /businesses/:id/suspend, /businesses/:id/activate, /administrators |
 | PATCH  | /administrators/:id, /businesses/:id/ai-limits, /settings                                                   |
 
-Publish implemented routes through the existing OpenAPI adoption gate. Registration DTOs must reject platform fields.
+The current Nest implementation provides these routes under `/api/v1/admin`:
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/me`, `/dashboard`, `/users`, `/users/:id`, `/businesses`, `/businesses/:id` | Active platform grant and recent second-factor verification required. Collection responses are currently capped at 500 records. |
+| GET | `/memberships`, `/administrators`, `/audit-logs`, `/settings` | Platform-wide views. Audit history is capped at 500 records. |
+| GET | `/ai-usage` | Returns 90-day per-business/per-feature job request/failure counts, capped at 50,000 jobs, plus current UTC-month counters. Token and cost fields remain unknown. |
+| POST | `/users/:id/suspend`, `/users/:id/activate`, `/businesses/:id/suspend`, `/businesses/:id/activate` | Suspension requires a reason. Status history and platform audit rows are written in the same transaction. |
+| POST | `/administrators` | Grants the only currently supported platform role, `SUPER_ADMIN`, to an active user. |
+| PATCH | `/administrators/:id` | Revoke with `{ "action": "revoke" }`. Self-revocation and removal of the final active Super Admin are denied. A revoked grant can be re-granted. |
+| PATCH | `/settings` | Stores a versioned platform setting and an audit row transactionally. Registration settings are consumed by workspace registration. |
+| PATCH | `/businesses/:id/ai-limits` | Sets the enforced per-business monthly request limit and enabled flag; the change is audited. |
+
+All administration routes use the verified Clerk bearer session, resolve the local account and require an active, unrevoked Super Admin grant with the verified recent second-factor claim. The database enforces one grant per user. This does not claim provider or MFA live verification; test against configured staging credentials before rollout. Admin usage reports queued AI jobs, not provider tokens or spend; per-business monthly request quotas default to disabled and are enforced only when explicitly configured.
+
+The business profile is served at `/api/v1/businesses/:businessId/profile`. Active business members can read it; only the owner can change it. Profile changes write a business audit entry. Employee management is served at `/api/v1/businesses/:businessId/members`: only the business owner can list members or PATCH an existing non-owner member's `role` (`MANAGER`/`STAFF`) and/or `status` (`ACTIVE`/`SUSPENDED`). Role changes update the selected Clerk organization membership before local persistence; if local persistence fails the API attempts to restore the previous provider role. Access status is stored locally and enforced by the business membership policy. Member changes are tenant-scoped and audited. Invitation and provisioning endpoints are not implemented.
+
+These paths are implemented but still need to be added to the reviewed shared OpenAPI artifact and exercised through authenticated HTTP integration tests before release. Registration DTOs must reject platform fields.
+
+## Marketing, Telegram and performance local infrastructure
+
+The current backend snapshot also includes these additive routes:
+
+| Method | Path | Access and limitation |
+| --- | --- | --- |
+| GET | `/api/v1/businesses/:businessId/performance?period=today\|week\|days30\|month` | Verified bearer session plus active local shop membership. Returns the newest imported snapshot or an explicit `unavailable` response. Any returned snapshot is marked `verification: not_verified`; no provider connection has been verified. |
+| GET | `/api/v1/businesses/:businessId/marketing-planner/plans` | Verified business member; returns only plans in the selected shop. |
+| POST, PATCH | `/api/v1/businesses/:businessId/marketing-planner/plans[/:planId]` | Owner or manager; saves/updates drafts only. Evidence accepted from the browser is marked `USER_SUBMITTED`; provider-imported evidence is not accepted from clients. |
+| DELETE | `/api/v1/businesses/:businessId/marketing-planner/plans/:planId` | Owner or manager; draft plans only. |
+| GET, PATCH | `/api/v1/businesses/:businessId/sales-assistant/configuration` | Verified shop member can read; only the owner can change the enabled flag. Credentials are environment-only and never returned. Status is `configured_unverified`, not connected or verified. |
+| POST | `/api/v1/sales-assistant/webhook` | Public transport endpoint, protected by `X-Telegram-Bot-Api-Secret-Token`; uses server-side `TELEGRAM_BUSINESS_ID`. Stores only update IDs and event types, does not persist the Telegram payload, and reports `processed: false`. |
+
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_BUSINESS_ID` are configured only on the backend. The example environment file contains blank values. Setting `enabled` does not register Telegram's webhook or verify bot ownership. Updates are receipt-only and no conversation, order or response workflow is active.
+
+The additive migration adds RLS-enabled per-business AI request quotas, monthly counters, durable job states, analyst evidence fields, saved marketing plans, Telegram settings/receipt records and performance snapshots. AI requests are counted atomically against a monthly request limit; absent or disabled limits fail closed. The queue is a persistence/claim/transition foundation only: no worker, AI provider, source collector or live provider adapter is configured. Do not equate request counts with provider tokens or spend.
+
+The new paths are reflected in the backend OpenAPI generator and snapshot. Run `node --import tsx scripts/generate-openapi.ts` after route/schema changes and review the diff. Database rollout, authenticated HTTP behavior, queue worker delivery, real provider credentials, Telegram webhook registration and provider metric verification remain untested.
+
+## Current catalog, inventory, customer and order slice
+
+The shop-scoped implementation is under `/api/v1/businesses/:businessId`:
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET, POST | `/products`, `/products/categories` | Scoped variant/catalog reads; idempotent variant and category creation. Product and variant PATCH routes support edits and additional variants. |
+| GET | `/inventory`, `/inventory/movements`, `/warehouses` | Scoped per-warehouse balances, latest movements and warehouse directory. |
+| POST | `/inventory/adjustments`, `/warehouses` | Manager/owner mutations require `Idempotency-Key`; stock changes and movements share a transaction. The legacy `/products/:variantId/adjustments` alias remains. |
+| GET | `/customers?q=&page=&pageSize=`, `/customers/:id`, `/customers/export.csv` | Search, stable pagination, detail and CSV export for authorized shop managers. |
+| POST, PATCH, DELETE | `/customers`, `/customers/:id` | Idempotent create/update; deletion is denied when order history exists. |
+| GET | `/orders`, `/orders/:id` | Shop-scoped order lists and detail. |
+| POST | `/orders`, `/orders/:id/{confirm,pack,deliver,cancel}` | Idempotent creation and guarded status transitions; confirmation deducts stock and cancellation reverses its movements transactionally. |
+
+These routes are implemented locally but have not yet been published through the shared OpenAPI compatibility gate or verified against a live database. The additive warehouse migration is not applied. The frontend keeps the `demo` fixture paths and uses authenticated API adapters for live catalog, customers and orders. Payment-provider results, provider connections and live customer/order data are not simulated as verified.

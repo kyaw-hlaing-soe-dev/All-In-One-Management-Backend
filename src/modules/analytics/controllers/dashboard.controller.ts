@@ -60,7 +60,7 @@ export class DashboardController {
     if (!period || Object.keys(query).some((k) => k !== 'period'))
       throw new BadRequestException();
     return {
-      data: await this.dashboard.read(req.subject, businessId, period),
+      data: await this.dashboard.read(req, businessId, period),
       requestId: randomUUID(),
     };
   }
