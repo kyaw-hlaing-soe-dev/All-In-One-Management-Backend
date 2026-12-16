@@ -18,10 +18,13 @@ enum PlatformRole {
 }
 
 model User {
+  clerkId String? @unique @map("clerk_id")
+  email   String?
+
   history     AccountStatusHistory[]
   memberships BusinessMember[]
   id          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  authId      String                 @unique @map("auth_id") @db.Uuid
+  authId      String?                @unique @map("auth_id") @db.Uuid
   displayName String                 @map("display_name")
   status      AccessStatus           @default(ACTIVE)
   admin       PlatformAdmin?
@@ -69,6 +72,7 @@ enum BusinessRole {
 }
 
 model Business {
+  clerkOrgId  String?                 @unique @map("clerk_org_id")
   products    Product[]
   customers   Customer[]
   orders      Order[]
@@ -128,6 +132,7 @@ model BusinessInvitation {
 }
 
 model BusinessProfile {
+  details     Json?
   id          String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   businessId  String                    @unique @map("business_id") @db.Uuid
   business    Business                  @relation(fields: [businessId], references: [id], onDelete: Restrict)
@@ -314,6 +319,8 @@ model StockMovement {
 }
 
 model Customer {
+  phone      String?
+  address    String?
   id         String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   businessId String   @map("business_id") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -322,11 +329,18 @@ model Customer {
   orders     Order[]
 
   @@id([businessId, id])
+  @@unique([businessId, phone])
   @@index([businessId, createdAt])
   @@map("customers")
 }
 
 model Order {
+  deliveryAddress  String?              @map("delivery_address")
+  deliveryFee      BigInt               @default(0) @map("delivery_fee")
+  discount         BigInt               @default(0)
+  notes            String?
+  commandKey       String?              @map("command_key")
+  commandHash      String?              @map("command_hash")
   id               String               @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   businessId       String               @map("business_id") @db.Uuid
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -344,6 +358,7 @@ model Order {
   movements        StockMovement[]
 
   @@id([businessId, id])
+  @@unique([businessId, commandKey])
   @@unique([businessId, number])
   @@index([businessId, customerId])
   @@index([businessId, createdAt, id])
