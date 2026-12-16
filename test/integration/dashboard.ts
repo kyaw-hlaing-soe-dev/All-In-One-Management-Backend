@@ -49,6 +49,14 @@ try {
       { id: other, name: 'Separate shop' },
     ],
   });
+  const { id: warehouseId } = await db.warehouse.create({
+    data: {
+      businessId: shop,
+      code: 'DEFAULT',
+      name: 'Main warehouse',
+      isDefault: true,
+    },
+  });
   for (const [authId, role] of [
     [owner, 'OWNER'],
     [manager, 'MANAGER'],
@@ -140,11 +148,17 @@ try {
       },
     });
     await db.inventory.create({
-      data: { businessId: shop, variantId, available: remaining },
+      data: { businessId: shop, variantId, warehouseId, available: remaining },
     });
     await assert.rejects(
       db.inventory.update({
-        where: { businessId_variantId: { businessId: shop, variantId } },
+        where: {
+          businessId_variantId_warehouseId: {
+            businessId: shop,
+            variantId,
+            warehouseId,
+          },
+        },
         data: { available: -1 },
       }),
     );

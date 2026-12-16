@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
-
-@Module({})
+import { AuthModule } from '../auth/index.js';
+import { MembershipsModule } from '../memberships/index.js';
+import { ShopOrdersController } from './controllers/shop-orders.controller.js';
+@Module({
+  imports: [AuthModule, MembershipsModule],
+  controllers: [ShopOrdersController],
+})
 export class OrdersModule {}

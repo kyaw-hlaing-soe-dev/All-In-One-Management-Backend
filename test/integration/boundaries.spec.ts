@@ -14,6 +14,7 @@ const allowed: Record<string, string[]> = {
   ],
   memberships: ['users', 'businesses', 'auth'],
   auth: ['users'],
+  'ai-usage': ['memberships'],
   'business-profile': ['users'],
   inventory: ['products'],
   orders: ['products', 'customers', 'inventory'],
@@ -26,14 +27,25 @@ const allowed: Record<string, string[]> = {
     'memberships',
   ],
   'sales-assistant': [
+    'auth',
+    'memberships',
     'business-profile',
     'products',
     'inventory',
     'customers',
     'orders',
   ],
-  'marketing-analyst': ['business-profile', 'products'],
+  'marketing-analyst': [
+    'auth',
+    'memberships',
+    'ai-usage',
+    'business-profile',
+    'products',
+  ],
   'marketing-planner': [
+    'auth',
+    'memberships',
+    'ai-usage',
     'business-profile',
     'products',
     'analytics',
@@ -72,6 +84,13 @@ function checkDependency(from: string, to: string) {
   if (layer === 'modules' && owner === dependency) return;
   if (to !== `modules/${dependency}/index.ts`)
     return 'Use the public module entry point';
+  if (
+    ['orders', 'inventory', 'customers', 'business-profile', 'admin'].includes(
+      owner,
+    ) &&
+    ['auth', 'memberships'].includes(dependency)
+  )
+    return;
   if (layer === 'modules' && !allowed[owner]?.includes(dependency)) {
     return 'Dependency is outside the module matrix';
   }
