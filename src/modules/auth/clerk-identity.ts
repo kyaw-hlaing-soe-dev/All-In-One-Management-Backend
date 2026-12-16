@@ -9,6 +9,13 @@ export type Identity = {
   organization?: string;
   secondFactor: boolean;
 };
+export type ClerkUserProfile = {
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string | null;
+  banned: boolean;
+  locked: boolean;
+};
 export function clerk() {
   const secretKey = process.env.CLERK_SECRET_KEY;
   if (!secretKey) throw new ServiceUnavailableException();
@@ -16,6 +23,22 @@ export function clerk() {
 }
 @Injectable()
 export class ClerkIdentity {
+  async profile(subject: string): Promise<ClerkUserProfile> {
+    const user = await clerk()
+      .users.getUser(subject)
+      .catch(() => {
+        throw new ServiceUnavailableException();
+      });
+    return {
+      email: user.primaryEmailAddress?.emailAddress ?? null,
+      emailVerified:
+        user.primaryEmailAddress?.verification?.status === 'verified',
+      displayName: user.fullName,
+      banned: user.banned,
+      locked: user.locked,
+    };
+  }
+
   async verify(token: string): Promise<Identity> {
     const secretKey = process.env.CLERK_SECRET_KEY;
     const authorizedParties = process.env.CLERK_AUTHORIZED_PARTIES?.split(',')
@@ -53,10 +76,14 @@ export class ClerkIdentity {
     };
   }
   async membership(subject: string, organization: string) {
-    const { data } = await clerk().organizations.getOrganizationMembershipList({
-      organizationId: organization,
-      userId: [subject],
-    });
+    const { data } = await clerk()
+      .organizations.getOrganizationMembershipList({
+        organizationId: organization,
+        userId: [subject],
+      })
+      .catch(() => {
+        throw new ServiceUnavailableException();
+      });
     const membership = data.find((m) => m.publicUserData?.userId === subject);
     if (!membership) return null;
     const role = (
@@ -68,5 +95,22 @@ export class ClerkIdentity {
     )[membership.role as 'org:admin' | 'org:manager' | 'org:member'];
     if (!role) return null;
     return { name: membership.organization.name, role };
+  }
+
+  async updateMembershipRole(
+    subject: string,
+    organization: string,
+    role: 'MANAGER' | 'STAFF',
+  ) {
+    const clerkRole = role === 'MANAGER' ? 'org:manager' : 'org:member';
+    await clerk()
+      .organizations.updateOrganizationMembership({
+        organizationId: organization,
+        userId: subject,
+        role: clerkRole,
+      })
+      .catch(() => {
+        throw new ServiceUnavailableException();
+      });
   }
 }
