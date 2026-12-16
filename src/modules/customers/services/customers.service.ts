@@ -1,63 +1,25 @@
 import {
-  Body,
   ConflictException,
-  Controller,
-  Delete,
-  Get,
-  Headers,
   Inject,
+  Injectable,
   NotFoundException,
-  Param,
-  Patch,
-  Post,
-  Query,
-  Res,
-  Req,
-  UseGuards,
 } from '@nestjs/common';
-import type { Response } from 'express';
-import { z } from 'zod';
-import { withIdempotency } from '../../common/idempotency.js';
-import { parse } from '../../common/pipes/parse.js';
-import { SessionAuthGuard, type SessionRequest } from '../auth/index.js';
-import { ShopService } from '../memberships/index.js';
+import { withIdempotency } from '../../../common/idempotency.js';
+import type { SessionRequest } from '../../auth/index.js';
+import { ShopService } from '../../memberships/index.js';
+import type {
+  CreateCustomerInput,
+  CustomerListQuery,
+  UpdateCustomerInput,
+} from '../dto/customer.dto.js';
 
-const name = z.string().trim().min(1).max(180);
-const phone = z.string().trim().min(5).max(30);
-const key = z
-  .string()
-  .trim()
-  .min(1)
-  .max(128)
-  .regex(/^[A-Za-z0-9._:-]+$/);
-const query = z.object({
-  q: z.string().trim().max(120).optional(),
-  page: z.coerce.number().int().min(1).max(100_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(50),
-});
+@Injectable()
+export class CustomersService {
+  constructor(@Inject(ShopService) private readonly shop: ShopService) {}
 
-function csvCell(value: string | null) {
-  const safe = value ?? '';
-  const formulaSafe = /^[=+\-@]/.test(safe.trimStart()) ? `'${safe}` : safe;
-  return `"${formulaSafe.replaceAll('"', '""')}"`;
-}
-
-@Controller('api/v1/businesses/:businessId/customers')
-@UseGuards(SessionAuthGuard)
-export class CustomersController {
-  constructor(@Inject(ShopService) private shop: ShopService) {}
-
-  @Get()
-  list(
-    @Param('businessId') id: string,
-    @Req() req: SessionRequest,
-    @Query('q') q?: string,
-    @Query('page') page?: string,
-    @Query('pageSize') pageSize?: string,
-  ) {
-    const filter = parse(query, { q, page, pageSize });
+  list(req: SessionRequest, businessId: string, filter: CustomerListQuery) {
     const where = {
-      businessId: id,
+      businessId,
       ...(filter.q
         ? {
             OR: [
@@ -68,7 +30,7 @@ export class CustomersController {
           }
         : {}),
     };
-    return this.shop.run(req, id, 'manage', async (tx) => {
+    return this.shop.run(req, businessId, 'manage', async (tx) => {
       const [items, total] = await Promise.all([
         tx.customer.findMany({
           where,
@@ -82,15 +44,10 @@ export class CustomersController {
     });
   }
 
-  @Get('export.csv')
-  async exportCsv(
-    @Param('businessId') id: string,
-    @Req() req: SessionRequest,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    const result = await this.shop.run(req, id, 'manage', (tx) =>
+  exportRows(req: SessionRequest, businessId: string) {
+    return this.shop.run(req, businessId, 'manage', (tx) =>
       tx.customer.findMany({
-        where: { businessId: id },
+        where: { businessId },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: {
           id: true,
@@ -101,58 +58,24 @@ export class CustomersController {
         },
       }),
     );
-    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    response.setHeader(
-      'Content-Disposition',
-      'attachment; filename="customers.csv"',
-    );
-    const rows = [
-      ['id', 'name', 'phone', 'address', 'createdAt'],
-      ...result.data.map((customer) => [
-        customer.id,
-        customer.name,
-        customer.phone,
-        customer.address,
-        customer.createdAt.toISOString(),
-      ]),
-    ];
-    return (
-      '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
-    );
   }
 
-  @Get(':customerId')
-  get(
-    @Param('businessId') id: string,
-    @Param('customerId') rawCustomerId: string,
-    @Req() req: SessionRequest,
-  ) {
-    const customerId = parse(z.uuid(), rawCustomerId);
-    return this.shop.run(req, id, 'manage', async (tx) => {
+  get(req: SessionRequest, businessId: string, customerId: string) {
+    return this.shop.run(req, businessId, 'manage', async (tx) => {
       const customer = await tx.customer.findFirst({
-        where: { businessId: id, id: customerId },
+        where: { businessId, id: customerId },
       });
       if (!customer) throw new NotFoundException();
       return customer;
     });
   }
 
-  @Post()
   create(
-    @Param('businessId') businessId: string,
-    @Req() req: SessionRequest,
-    @Headers('idempotency-key') rawKey: string,
-    @Body() body: unknown,
+    req: SessionRequest,
+    businessId: string,
+    commandKey: string,
+    input: CreateCustomerInput,
   ) {
-    const input = parse(
-      z.strictObject({
-        name,
-        phone: phone.optional(),
-        address: z.string().trim().max(500).optional(),
-      }),
-      body,
-    );
-    const commandKey = parse(key, rawKey);
     return this.shop.run(req, businessId, 'manage', async (tx, member) => {
       const result = await withIdempotency(
         tx,
@@ -166,8 +89,9 @@ export class CustomersController {
               where: { businessId, phone: input.phone },
               select: { id: true },
             });
-            if (existing)
+            if (existing) {
               throw new ConflictException('Customer phone already exists');
+            }
           }
           const customer = await tx.customer.create({
             data: {
@@ -189,26 +113,13 @@ export class CustomersController {
     });
   }
 
-  @Patch(':customerId')
   update(
-    @Param('businessId') businessId: string,
-    @Param('customerId') rawCustomerId: string,
-    @Req() req: SessionRequest,
-    @Headers('idempotency-key') rawKey: string,
-    @Body() body: unknown,
+    req: SessionRequest,
+    businessId: string,
+    customerId: string,
+    commandKey: string,
+    input: UpdateCustomerInput,
   ) {
-    const customerId = parse(z.uuid(), rawCustomerId);
-    const input = parse(
-      z
-        .strictObject({
-          name: name.optional(),
-          phone: phone.nullable().optional(),
-          address: z.string().trim().max(500).nullable().optional(),
-        })
-        .refine((value) => Object.keys(value).length > 0),
-      body,
-    );
-    const commandKey = parse(key, rawKey);
     return this.shop.run(req, businessId, 'manage', async (tx, member) => {
       const result = await withIdempotency(
         tx,
@@ -231,8 +142,9 @@ export class CustomersController {
               },
               select: { id: true },
             });
-            if (duplicate)
+            if (duplicate) {
               throw new ConflictException('Customer phone already exists');
+            }
           }
           await tx.customer.update({
             where: { businessId_id: { businessId, id: customerId } },
@@ -250,21 +162,16 @@ export class CustomersController {
     });
   }
 
-  @Delete(':customerId')
-  remove(
-    @Param('businessId') businessId: string,
-    @Param('customerId') rawCustomerId: string,
-    @Req() req: SessionRequest,
-  ) {
-    const customerId = parse(z.uuid(), rawCustomerId);
+  remove(req: SessionRequest, businessId: string, customerId: string) {
     return this.shop.run(req, businessId, 'manage', async (tx) => {
       const customer = await tx.customer.findFirst({
         where: { businessId, id: customerId },
         select: { id: true, _count: { select: { orders: true } } },
       });
       if (!customer) throw new NotFoundException();
-      if (customer._count.orders)
+      if (customer._count.orders) {
         throw new ConflictException('Customer has order history');
+      }
       await tx.customer.delete({
         where: { businessId_id: { businessId, id: customerId } },
       });
