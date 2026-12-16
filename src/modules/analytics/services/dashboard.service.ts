@@ -1,7 +1,7 @@
 import type { DashboardResponse } from '../dto/dashboard-response.dto.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { requireShopRole } from '../../memberships/index.js';
+import { requireShopRole, type ShopIdentity } from '../../memberships/index.js';
 import { countNewCustomers } from '../../customers/index.js';
 import { orderSummary, attention, recentOrders } from '../../orders/index.js';
 import { lowStock } from '../../inventory/index.js';
@@ -10,7 +10,7 @@ import { periodStart, type Period } from './dashboard-period.js';
 @Injectable()
 export class DashboardService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
-  read(subject: string, businessId: string, period: Period) {
+  read(subject: ShopIdentity, businessId: string, period: Period) {
     return this.db.$transaction<DashboardResponse>(
       async (tx) => {
         const staff =

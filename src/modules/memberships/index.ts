@@ -1,2 +1,6 @@
 export { MembershipsModule } from './memberships.module.js';
-export { requireShopRole } from './shop-access.js';
+export {
+  requireShopMember,
+  requireShopRole,
+  type ShopIdentity,
+} from './shop-access.js';

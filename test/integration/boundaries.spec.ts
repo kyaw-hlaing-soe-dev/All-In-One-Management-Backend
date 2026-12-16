@@ -12,7 +12,7 @@ const allowed: Record<string, string[]> = {
     'ai-usage',
     'analytics',
   ],
-  memberships: ['users', 'businesses'],
+  memberships: ['users', 'businesses', 'auth'],
   auth: ['users'],
   'business-profile': ['users'],
   inventory: ['products'],
