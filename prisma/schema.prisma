@@ -365,7 +365,7 @@ model StockMovement {
 
   @@id([businessId, id])
   @@unique([businessId, reversalOfId])
-  @@index([businessId, variantId, warehouseId, createdAt])
+  @@index([businessId, variantId, warehouseId, createdAt], map: "stock_movements_business_id_variant_id_warehouse_id_created_at_")
   @@index([businessId, orderId])
   @@map("stock_movements")
 }
@@ -383,7 +383,7 @@ model IdempotencyCommand {
   member      BusinessMember @relation(fields: [businessId, memberId], references: [businessId, id], onDelete: Restrict)
 
   @@id([businessId, id])
-  @@unique([businessId, memberId, operation, keyHash])
+  @@unique([businessId, memberId, operation, keyHash], map: "idempotency_commands_business_id_member_id_operation_key_hash_k")
   @@index([businessId, createdAt])
   @@map("idempotency_commands")
 }
