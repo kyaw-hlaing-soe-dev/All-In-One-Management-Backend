@@ -5,12 +5,17 @@ Use Node 24 to match CI and the npm lockfile. Run from this repository.
 ```sh
 npm ci
 cp -n .env.example .env
+docker compose up -d db
 npm run start:dev
 ```
 
-Use local-only credentials. The starter listens on port 3000 by default. Verify GET / before testing new handlers. Local containers are described in [deployment](DEPLOYMENT.md). Inspect any existing data before migration work.
+Use local-only credentials. The API listens on port 3000 by default. `GET /health/live` reports process liveness, while `GET /health/ready` also checks PostgreSQL. Nest requires a valid `DATABASE_URL` during startup. Local containers are described in [deployment](DEPLOYMENT.md). Inspect any existing data before migration work.
+
+Authenticated API requests require server-side `CLERK_SECRET_KEY` and a comma-separated `CLERK_AUTHORIZED_PARTIES` allowlist. Keep them out of source control and client bundles. The focused Clerk verification tests use mocks and need no live Clerk or Supabase credentials; authenticated requests remain unavailable until real deployment configuration is supplied.
 
 For Supabase, set `DATABASE_URL` to the transaction-mode pooler on port 6543 and `DIRECT_URL` to the session-mode pooler on port 5432 in the ignored `.env.local`. Percent-encode the password in both URLs. Prisma CLI prefers `DIRECT_URL` and falls back to `DATABASE_URL` for local PostgreSQL. Exported environment variables take precedence over `.env.local`, which takes precedence over `.env`. Run `npx prisma validate` to validate the schema and `npx prisma generate` to regenerate the client after schema changes.
+
+Live database credentials are not configured in this checkout: the ignored `.env` and `.env.local` do not set `DATABASE_URL` or `DIRECT_URL`, and `SUPABASE_SECRET_KEY` is unset. `.env.example` only contains the loopback Compose sample. Schema validation and client generation work offline, but live migrations, database integration checks, and live readiness have not been verified. Obtain the actual values from the authorized project owner and supply them through ignored local configuration or the deployment secret store; do not use sample values for a live project.
 
 ```sh
 npm run lint
@@ -33,7 +38,7 @@ The generator currently writes a fixed greeting document. Review [compatibility]
 | staging    | Inject platform secrets, separate Supabase project                 | Migration and recovery rehearsal                  |
 | production | Inject platform secrets, separate Supabase project                 | Locked release job only                           |
 
-Export APP_ENV before invoking tools. Runtime and operator scripts read the process environment. The CLI requires DIRECT_URL for remote operations. Keep both URLs on the same database. Never put provider credentials into client variables. Import PrismaModule only into database consumers. The starter route still works without a database.
+Export APP_ENV before invoking tools. Runtime and operator scripts read the process environment. The CLI requires DIRECT_URL for remote operations. Keep both URLs on the same database. Never put provider credentials into client variables. Import PrismaModule only into database consumers.
 
 For a verified empty local ordexa_dev database, export APP_ENV=local and DATABASE_URL with a loopback host and no query options. Run `npx prisma migrate deploy` then `npx prisma db seed`. The sample identities are synthetic and cannot log in to Supabase. Preserve the existing Compose shop database separately. See [testing](TESTING.md) for disposable fixtures.
 

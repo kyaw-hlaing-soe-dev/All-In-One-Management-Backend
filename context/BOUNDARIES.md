@@ -9,7 +9,7 @@ Proposed business dependencies flow from consumer to exported contract. Every mo
 | Memberships       | Staff and invitations                                              | Users, Businesses                                                                                |
 | Settings          | Approved platform configuration versions                           | None                                                                                             |
 | Audit Logs        | Append-only admin and shop events                                  | None                                                                                             |
-| AI Usage          | Future metering and limits                                         | None                                                                                             |
+| AI Usage          | Future metering and limits                                         | Memberships at the boundary                                                                      |
 | Users             | Supabase subject, account state and history                        | None                                                                                             |
 | Auth              | Supabase verification, session revocation and identity checks      | Admin                                                                                            | Platform access only, orchestrates via public contracts | Users, Businesses, Memberships, Settings, Audit Logs, AI Usage, Analytics |
 | Businesses        | Shop lifecycle and status history                                  | None                                                                                             |
@@ -30,9 +30,9 @@ Proposed business dependencies flow from consumer to exported contract. Every mo
 | Customers         | Shop customer records and verified channel bindings                | None                                                                                             |
 | Orders            | Items, snapshots, totals, history and transitions                  | Products, Customers, Inventory                                                                   |
 | Analytics         | Read-only, scoped sales and inventory summaries                    | Orders, Products, Inventory, Customers read contracts and Auth, Memberships for access                                                       |
-| Sales Assistant   | Bot sessions, verified updates, checkout and handover              | Business Profile, Products, Inventory reads, scoped Customers, Orders create and own-status only |
-| Marketing Analyst | Research, dated public sources and analyses                        | Business Profile, approved Products summaries                                                    |
-| Marketing Planner | Draft strategies, budgets and calendar items                       | Business Profile, Products, Analytics and Marketing Analyst read contracts                       |
+| Sales Assistant   | Bot sessions, verified updates, checkout and handover              | Auth and Memberships at the boundary, Business Profile, Products, Inventory reads, scoped Customers, Orders create and own-status only |
+| Marketing Analyst | Research, dated public sources and analyses                        | Auth and Memberships at the boundary, AI Usage quotas and jobs, Business Profile, approved Products summaries |
+| Marketing Planner | Draft strategies, budgets and calendar items                       | Auth and Memberships at the boundary, AI Usage quotas and jobs, Business Profile, Products, Analytics and Marketing Analyst read contracts |
 | Health            | Liveness and readiness                                             | Database probe only                                                                              |
 | Notifications     | Delivery attempts for committed messages                           | Committed event payloads only                                                                    |
 

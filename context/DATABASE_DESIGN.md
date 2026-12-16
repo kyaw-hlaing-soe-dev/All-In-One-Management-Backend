@@ -38,3 +38,17 @@ Inventory any existing preorder, backorder and waitlist records before adding a 
 [Ownership and relationships](DATABASE_ERD.md) supersede the early identity proposal. Use UUIDs, snake_case storage, PascalCase Prisma models, camelCase fields, UTF-8 and timestamptz. Render days in Asia/Yangon. Store future currency in BIGINT whole MMK, serialized as decimal strings. Supabase Auth owns credentials. Nest resolves an immutable verified subject to an application user. Keep a separate privileged migration connection. Enable RLS with no client policies on foundation tables. Use a trusted backend role with explicit privileges and tenant predicates. Never distribute that role to clients.
 
 The additive shop dashboard migration introduces inventory, products, customers and orders. AI usage and marketing require later migrations. Reserve billing boundaries without tables. The first migration assumes an empty application schema. See [inspection results](progress-tracker.md) before deployment.
+
+## Catalog, warehouse and idempotency extension
+
+Migration `20261216010000_catalog_warehouses_commands` is an additive draft. It adds shop-owned product categories and warehouses, associates each existing inventory row and stock movement with a generated per-shop default warehouse, and changes the inventory key to `(business_id, variant_id, warehouse_id)`. It also adds a unique reversal reference to stock movements and an RLS-enabled command-result table keyed by shop, member, operation and a hash of the idempotency key. Existing quantities and movement values are preserved by the SQL backfill.
+
+Prisma validation and client generation pass locally. The migration has not been applied or tested against PostgreSQL. Follow the inspection, backup, clone and upgrade procedure above; verify the default-warehouse backfill and constraints on an isolated copy before any deployment.
+
+## Marketing, AI, Telegram and performance extension
+
+The additive `20261216020000_ai_marketing_telegram_performance` migration adds business-scoped AI request limits and monthly counters, durable AI job states, analyst evidence provenance, saved draft plans, secret-free Telegram configuration and webhook receipts, and performance snapshots. It enables RLS on each new table and adds composite business/member/job foreign keys where records are created by shop members.
+
+AI usage defaults to disabled and measures accepted requests per UTC month, not provider tokens or monetary spend. The database-backed job service supports enqueue, claim and terminal transitions, but there is no worker. Marketing evidence preserves source, URL/identifier, observed time, confidence and metrics; browser-submitted plan evidence is restricted to `USER_SUBMITTED`. Telegram secrets remain in backend environment configuration, and webhook receipts intentionally omit raw update bodies. Performance snapshots carry an explicit import source and evidence; API responses always say `not_verified`. No live provider calls or data verification are implemented.
+
+Before deploying, validate the additive migration against an isolated copy of the inspected database, confirm the runtime role's RLS behavior, reconcile table ownership and retention requirements, and exercise queue concurrency on PostgreSQL. Quota administration, background workers, Telegram message processing and provider ingestion need separate reviewed implementation.
