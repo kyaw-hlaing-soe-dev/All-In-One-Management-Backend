@@ -1,3 +1,5 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { ClerkIdentity } from '../../src/modules/auth/index.js';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -7,53 +9,40 @@ import { PrismaService } from '../../src/infrastructure/database/prisma.service.
 
 const shop = '00000000-0000-4000-8000-000000000010';
 const path = '/api/v1/businesses/' + shop + '/dashboard';
-const issuer = 'https://auth.example.invalid';
 const db = {
   $transaction: vi
     .fn()
     .mockRejectedValue(new Error('private database message')),
 };
-const auth = vi.fn();
 let app: INestApplication;
-function token(sub = 'owner', exp = 2e10) {
-  const payload = { sub, iss: issuer + '/auth/v1', aud: 'authenticated', exp };
-  return (
-    'test.' +
-    Buffer.from(JSON.stringify(payload)).toString('base64url') +
-    '.signature'
-  );
-}
 beforeAll(async () => {
-  vi.stubEnv('SUPABASE_URL', issuer);
-  vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'fixture');
-  vi.stubGlobal('fetch', auth);
-  auth.mockImplementation(() =>
-    Promise.resolve(Response.json({ id: 'owner' })),
-  );
+  vi.stubEnv('CLERK_SECRET_KEY', 'sk_test_fake');
+  vi.stubEnv('CLERK_AUTHORIZED_PARTIES', 'http://localhost:5173');
   const module = await Test.createTestingModule({ imports: [AnalyticsModule] })
     .overrideProvider(PrismaService)
     .useValue(db)
     .compile();
+  const auth = module.get(ClerkIdentity);
+  vi.spyOn(auth, 'verify').mockImplementation(async (token) => {
+    if (token !== 'fixture') throw new UnauthorizedException();
+    return { subject: 'owner', organization: 'org_test', secondFactor: false };
+  });
+  vi.spyOn(auth, 'membership').mockResolvedValue({
+    name: 'Test',
+    role: 'OWNER',
+  });
   app = module.createNestApplication();
   await app.init();
 });
 afterAll(async () => {
-  await app?.close();
-  vi.unstubAllGlobals();
+  await app.close();
   vi.unstubAllEnvs();
 });
-it('requires a verified subject and unexpired token', async () => {
-  const get = () => request(app.getHttpServer()).get(path);
-  await get().expect(401);
-  auth.mockResolvedValueOnce(new Response(null, { status: 401 }));
-  await get()
-    .set('Authorization', 'Bearer ' + token())
-    .expect(401);
-  await get()
-    .set('Authorization', 'Bearer ' + token('other'))
-    .expect(401);
-  await get()
-    .set('Authorization', 'Bearer ' + token('owner', 1))
+it('requires a verified Clerk identity', async () => {
+  await request(app.getHttpServer()).get(path).expect(401);
+  await request(app.getHttpServer())
+    .get(path)
+    .set('Authorization', 'Bearer invalid')
     .expect(401);
   expect(db.$transaction).not.toHaveBeenCalled();
 });
@@ -65,14 +54,14 @@ it('rejects unknown periods and client privileges', async () => {
   ]) {
     await request(app.getHttpServer())
       .get(path + suffix)
-      .set('Cookie', 'ordexa_access=' + token())
+      .set('Authorization', 'Bearer fixture')
       .expect(400);
   }
 });
 it('returns a safe error instead of zeros on database failure', async () => {
   const res = await request(app.getHttpServer())
     .get(path)
-    .set('Authorization', 'Bearer ' + token())
+    .set('Authorization', 'Bearer fixture')
     .expect(503);
   expect(res.body.error.code).toBe('UNAVAILABLE');
   expect(res.body.error.requestId).toBeTruthy();
