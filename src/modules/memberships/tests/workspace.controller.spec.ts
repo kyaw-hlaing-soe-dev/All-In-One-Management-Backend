@@ -5,6 +5,7 @@ import type {
   Prisma,
 } from '../../../generated/prisma/client.js';
 import { ShopService } from '../shop.service.js';
+import { MembersService } from '../services/members.service.js';
 import { WorkspaceController } from '../workspace.controller.js';
 
 describe('WorkspaceController employee access', () => {
@@ -49,10 +50,11 @@ describe('WorkspaceController employee access', () => {
         ) => ({ data: await callback(transaction, actor) }),
       ),
     } as unknown as ShopService;
-    return new WorkspaceController({} as never, shop, {
+    const membersService = new MembersService(shop, {
       updateMembershipRole,
       membership: vi.fn().mockResolvedValue({ role: 'MANAGER' }),
     } as never);
+    return new WorkspaceController({} as never, membersService);
   }
 
   it('lists employee identity and membership state for the business owner', async () => {
