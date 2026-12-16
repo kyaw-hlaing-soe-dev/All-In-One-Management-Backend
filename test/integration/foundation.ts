@@ -34,7 +34,7 @@ try {
   const [result] = await db.$queryRaw<
     { n: number }[]
   >`SELECT count(*)::int AS n FROM pg_class WHERE relnamespace='public'::regnamespace AND relrowsecurity`;
-  assert.equal(result.n, 21);
+  assert.equal(result.n, 32);
   await assert.rejects(
     db.businessInvitation.create({
       data: {
