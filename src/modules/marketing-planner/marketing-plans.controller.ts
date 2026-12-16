@@ -15,7 +15,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { SessionAuthGuard, type SessionRequest } from '../auth/index.js';
 import { MarketingPlansService } from './marketing-plans.service.js';
 
@@ -39,14 +38,12 @@ const planSchema = z
   })
   .strict();
 
-function parsePlan(body: unknown) {
+function parsePlan(body: unknown): Parameters<MarketingPlansService['create']>[2] {
   const parsed = planSchema.safeParse(body);
   if (!parsed.success) throw new BadRequestException('Invalid marketing plan.');
-  return JSON.parse(JSON.stringify(parsed.data)) as {
-    title: string;
-    payload: Prisma.InputJsonValue;
-    evidence?: Prisma.InputJsonValue;
-  };
+  return JSON.parse(JSON.stringify(parsed.data)) as Parameters<
+    MarketingPlansService['create']
+  >[2];
 }
 
 @Controller('api/v1/businesses/:businessId/marketing-planner/plans')

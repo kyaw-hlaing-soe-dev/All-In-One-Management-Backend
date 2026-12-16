@@ -17,7 +17,7 @@ import { SessionAuthGuard } from '../../auth/index.js';
 import {
   adminAiLimitSchema,
   platformSettingsSchema,
-} from '../repositories/admin.repository.js';
+} from '../dto/admin.dto.js';
 import {
   PlatformAdminGuard,
   type PlatformAdminRequest,

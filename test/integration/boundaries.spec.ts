@@ -67,9 +67,46 @@ function sourcePath(file: string) {
   return relative(root, file).split(sep).join('/');
 }
 
+function isControllerFile(path: string) {
+  return (
+    path.startsWith('modules/') &&
+    (path.includes('/controllers/') || path.endsWith('.controller.ts'))
+  );
+}
+
 function checkDependency(from: string, to: string) {
-  const [layer, owner] = from.split('/');
-  const [target, dependency] = to.split('/');
+  const [layer, owner, sublayer] = from.split('/');
+  const [target, dependency, targetSublayer] = to.split('/');
+  if (
+    isControllerFile(from) &&
+    (target === 'generated' ||
+      to.startsWith('infrastructure/database/') ||
+      (target === 'modules' &&
+        dependency === owner &&
+        targetSublayer === 'repositories'))
+  ) {
+    return 'Controllers must delegate persistence and Prisma access to services';
+  }
+  if (
+    layer === 'modules' &&
+    (sublayer === 'services' || sublayer === 'policies') &&
+    target === 'modules' &&
+    dependency === owner &&
+    (targetSublayer === 'controllers' || to.endsWith('.controller.ts'))
+  ) {
+    return 'Services and policies cannot depend on controllers';
+  }
+  if (
+    layer === 'modules' &&
+    sublayer === 'repositories' &&
+    target === 'modules' &&
+    dependency === owner &&
+    (targetSublayer === 'controllers' ||
+      targetSublayer === 'services' ||
+      to.endsWith('.controller.ts'))
+  ) {
+    return 'Repositories cannot depend on controllers or services';
+  }
   if (
     layer === 'modules' &&
     owner === 'admin' &&
